@@ -99,27 +99,31 @@
                 <button type="button" onclick="resetAppearanceSettings()" class="text-[11px] text-slate-400 hover:text-amber-400 transition-colors cursor-pointer" data-i18n="resetAll">恢复默认</button>
             </div>
 
-            <!-- 1. 首页组件开关：时间 / 标题 / 天气功能 / 搜索 -->
+            <!-- 1. 首页组件开关：时间 / 标题 / 农历 / 天气功能 / 搜索 -->
             <div class="space-y-2 border-b border-slate-800 pb-3">
                 <div class="text-[11px] font-bold text-slate-300 flex items-center justify-between">
-                    <span>首页模块开关</span>
-                    <span class="text-[10px] font-normal text-slate-400">独立显隐控制</span>
+                    <span data-i18n="modulesTitle">首页模块开关</span>
+                    <span class="text-[10px] font-normal text-slate-400" data-i18n="modulesHint">独立显隐控制</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                        <span class="flex items-center gap-1.5 text-slate-200"><i class="far fa-clock text-indigo-400"></i>时间</span>
+                        <span class="flex items-center gap-1.5 text-slate-200"><i class="far fa-clock text-indigo-400"></i><span data-i18n="modClock">时间</span></span>
                         <input type="checkbox" id="toggle-module-clock" checked onchange="setModuleVisibility('clock', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
                     <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-heading text-purple-400"></i>标题</span>
+                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-heading text-purple-400"></i><span data-i18n="modTitle">标题</span></span>
                         <input type="checkbox" id="toggle-module-title" checked onchange="setModuleVisibility('title', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
                     <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-cloud-sun text-emerald-400"></i>天气功能</span>
-                        <input type="checkbox" id="toggle-module-weather" checked onchange="setModuleVisibility('weather', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
+                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-calendar-alt text-amber-400"></i><span data-i18n="modLunar">农历</span></span>
+                        <input type="checkbox" id="toggle-module-lunar" checked onchange="setModuleVisibility('lunar', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
                     <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-search text-sky-400"></i>搜索</span>
+                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-cloud-sun text-emerald-400"></i><span data-i18n="modWeather">天气功能</span></span>
+                        <input type="checkbox" id="toggle-module-weather" checked onchange="setModuleVisibility('weather', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
+                    </label>
+                    <label class="col-span-2 flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
+                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-search text-sky-400"></i><span data-i18n="modSearch">搜索</span></span>
                         <input type="checkbox" id="toggle-module-search" checked onchange="setModuleVisibility('search', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
                 </div>
@@ -319,12 +323,16 @@
     <!-- 主容器 -->
     <div class="w-full max-w-[1840px] mx-auto px-4 sm:px-8 lg:px-10 py-10 lg:py-16 flex flex-col items-center">
 
-        <!-- 顶部时间 / 标题 / 天气区域 -->
+        <!-- 顶部时间 / 标题 / 农历 / 天气区域 -->
         <div id="hero-header-block" class="text-center mb-8 animate-fade-in">
             <h1 id="clock" class="text-5xl lg:text-7xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 mb-2">00:00:00</h1>
             <div id="hero-subtitle-row" class="flex flex-wrap items-center justify-center gap-3 text-sm md:text-base font-medium tracking-wide opacity-90">
                 <span id="greeting" class="text-indigo-400">正在筹备问候语...</span>
-                <span id="hero-divider" class="opacity-30">|</span>
+                <span id="divider-title-lunar" class="opacity-30">|</span>
+                <span id="lunar-info" class="flex items-center gap-1.5 text-amber-400">
+                    <i class="fas fa-calendar-alt text-xs"></i> <span id="lunar-text">正在计算农历...</span>
+                </span>
+                <span id="divider-lunar-weather" class="opacity-30">|</span>
                 <span id="weather-info" class="flex items-center gap-1.5 text-emerald-400">
                     <i class="fas fa-spinner fa-spin text-xs"></i> <span data-i18n="weatherLoading">正在定位测算天气...</span>
                 </span>
@@ -491,6 +499,7 @@
         const DEFAULT_MODULES = {
             clock: true,
             title: true,
+            lunar: true,
             weather: true,
             search: true
         };
@@ -499,6 +508,8 @@
         const i18n = {
             zh: {
                 pageTitle: "我的导航 - 智能多功能响应式导航", langTitle: "语言 / Language", themeTitle: "基础色彩模式 (本地偏好)",
+                modulesTitle: "首页模块开关", modulesHint: "独立显隐控制",
+                modClock: "时间", modTitle: "标题", modLunar: "农历", modWeather: "天气功能", modSearch: "搜索",
                 themeLight: "日间", themeDark: "夜间", bgTitle: "自定义背景 (全站同步)", bgInputPlace: "输入图片网址 https://...",
                 applyBtn: "应用", clearBg: "清除壁纸", weatherLoading: "正在定位测算天气...",
                 enGoogle: "谷歌 Google", enBing: "必应 Bing", enBaidu: "百度 Baidu", searchGoogle: "在 Google 中搜索...", searchBing: "在 必应 Bing 中搜索...", searchBaidu: "在 百度 Baidu 中搜索...", searchGithub: "在 GitHub 中搜索仓库...",
@@ -517,10 +528,12 @@
                 srcAll: "全部", srcMicrosoft: "微软 Bing", srcGoogle: "谷歌高清", srcHd: "精选 4K",
                 wpBing1: "微软·冰川峡湾", wpBing2: "微软·沙漠晨光", wpGoogle1: "谷歌·几何光影", wpGoogle2: "谷歌·自然秘境",
                 wpHd1: "4K·流光极夜", wpHd2: "4K·深海极光", wpHd3: "4K·晚霞暖雾", wpHd4: "4K·雪山星河",
-                colsUnit: "列", rowsUnit: "行"
+                colsUnit: "列", rowsUnit: "行", lunarPrefix: "农历"
             },
             en: {
                 pageTitle: "My Nav - Smart Responsive Nav", langTitle: "Language / 语言", themeTitle: "Color Theme (Local Pref)",
+                modulesTitle: "Home Modules", modulesHint: "Visibility",
+                modClock: "Clock", modTitle: "Greeting", modLunar: "Lunar", modWeather: "Weather", modSearch: "Search",
                 themeLight: "Light", themeDark: "Dark", bgTitle: "Custom Wallpaper (Cloud Sync)", bgInputPlace: "Image URL https://...",
                 applyBtn: "Apply", clearBg: "Clear Wallpaper", weatherLoading: "Fetching weather...",
                 enGoogle: "Google", enBing: "Bing", enBaidu: "Baidu", searchGoogle: "Search in Google...", searchBing: "Search in Bing...", searchBaidu: "Search in Baidu...", searchGithub: "Search in GitHub...",
@@ -539,7 +552,7 @@
                 srcAll: "All", srcMicrosoft: "MS Bing", srcGoogle: "Google HD", srcHd: "4K Picks",
                 wpBing1: "MS·Glacier Fjord", wpBing2: "MS·Dune Dawn", wpGoogle1: "Google·Prism Light", wpGoogle2: "Google·Wild Valley",
                 wpHd1: "4K·Neon Night", wpHd2: "4K·Deep Aurora", wpHd3: "4K·Warm Sunset", wpHd4: "4K·Alpine Night",
-                colsUnit: "Cols", rowsUnit: "Rows"
+                colsUnit: "Cols", rowsUnit: "Rows", lunarPrefix: "Lunar"
             }
         };
 
@@ -583,24 +596,43 @@
         function applyModuleVisibility() {
             const showClock = moduleVisibility.clock !== false;
             const showTitle = moduleVisibility.title !== false;
+            const showLunar = moduleVisibility.lunar !== false;
             const showWeather = moduleVisibility.weather !== false;
             const showSearch = moduleVisibility.search !== false;
 
+            const visibleSubItems = [showTitle, showLunar, showWeather];
+            let activeDividers = 0;
+            for (let i = 0; i < visibleSubItems.length - 1; i++) {
+                if (visibleSubItems[i] && visibleSubItems[i + 1]) activeDividers++;
+            }
+
             document.getElementById('clock')?.classList.toggle('hidden', !showClock);
             document.getElementById('greeting')?.classList.toggle('hidden', !showTitle);
+            document.getElementById('lunar-info')?.classList.toggle('hidden', !showLunar);
             document.getElementById('weather-info')?.classList.toggle('hidden', !showWeather);
-            document.getElementById('hero-divider')?.classList.toggle('hidden', !(showTitle && showWeather));
-            document.getElementById('hero-header-block')?.classList.toggle('hidden', !(showClock || showTitle || showWeather));
+
+            const d1 = document.getElementById('divider-title-lunar');
+            const d2 = document.getElementById('divider-lunar-weather');
+            if (d1) d1.classList.toggle('hidden', !(showTitle && (showLunar || showWeather)));
+            if (d2) d2.classList.toggle('hidden', !(showLunar && showWeather));
+            if (d1 && d2 && showTitle && !showLunar && showWeather) {
+                d1.classList.remove('hidden');
+                d2.classList.add('hidden');
+            }
+
+            document.getElementById('hero-header-block')?.classList.toggle('hidden', !(showClock || showTitle || showLunar || showWeather));
             document.getElementById('search-section-block')?.classList.toggle('hidden', !showSearch);
 
             const c1 = document.getElementById('toggle-module-clock');
             const c2 = document.getElementById('toggle-module-title');
-            const c3 = document.getElementById('toggle-module-weather');
-            const c4 = document.getElementById('toggle-module-search');
+            const c3 = document.getElementById('toggle-module-lunar');
+            const c4 = document.getElementById('toggle-module-weather');
+            const c5 = document.getElementById('toggle-module-search');
             if (c1) c1.checked = showClock;
             if (c2) c2.checked = showTitle;
-            if (c3) c3.checked = showWeather;
-            if (c4) c4.checked = showSearch;
+            if (c3) c3.checked = showLunar;
+            if (c4) c4.checked = showWeather;
+            if (c5) c5.checked = showSearch;
         }
 
         // --- 2. 纯开关式编辑模式 ---
@@ -1240,7 +1272,7 @@
             updateEditSwitchUI();
         }
 
-        // --- 6. 时间、节气、问候与天气 ---
+        // --- 6. 时间、农历、节气、问候与天气 ---
         const sTermNames = ["小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至", "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"];
         const sTermInfo = [0, 21208, 42467, 63836, 85337, 107014, 128867, 150921, 173149, 195551, 218072, 240693, 263343, 285989, 308563, 331033, 353350, 375494, 397447, 419210, 440795, 462224, 483532, 504758];
         function getSolarTerm(y, m, d) {
@@ -1252,11 +1284,162 @@
             return null;
         }
 
+        // 农历历法表（1900-2100）
+        const LUNAR_INFO = [
+            0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2,
+            0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977,
+            0x04970, 0x0a4b0, 0x0b4b5, 0x06a50, 0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970,
+            0x06566, 0x0d4a0, 0x0ea50, 0x06e95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950,
+            0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2, 0x0a950, 0x0b557,
+            0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5b0, 0x14573, 0x052b0, 0x0a9a8, 0x0e950, 0x06aa0,
+            0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0,
+            0x096d0, 0x04dd5, 0x04ad0, 0x0a4d0, 0x0d4d4, 0x0d250, 0x0d558, 0x0b540, 0x0b6a0, 0x195a6,
+            0x095b0, 0x049b0, 0x0a974, 0x0a4b0, 0x0b27a, 0x06a50, 0x06d40, 0x0af46, 0x0ab60, 0x09570,
+            0x04af5, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06b58, 0x055c0, 0x0ab60, 0x096d5, 0x092e0,
+            0x0c960, 0x0d954, 0x0d4a0, 0x0da50, 0x07552, 0x056a0, 0x0abb7, 0x025d0, 0x092d0, 0x0cab5,
+            0x0a950, 0x0b4a0, 0x0baa4, 0x0ad50, 0x055d9, 0x04ba0, 0x0a5b0, 0x15176, 0x052b0, 0x0a930,
+            0x07954, 0x06aa0, 0x0ad50, 0x05b52, 0x04b60, 0x096e6, 0x0a4e0, 0x0d260, 0x0ea65, 0x0d530,
+            0x05aa0, 0x076a3, 0x096d0, 0x04bd7, 0x04ad0, 0x0a4d0, 0x1d0b6, 0x0d250, 0x0d520, 0x0dd45,
+            0x0b5a0, 0x056d0, 0x055b2, 0x049b0, 0x0a577, 0x0a4b0, 0x0aa50, 0x1b255, 0x06d20, 0x0ada0,
+            0x14b63, 0x09370, 0x049f8, 0x04970, 0x064b0, 0x168a6, 0x0ea50, 0x06b20, 0x1a6c4, 0x0aae0,
+            0x092e0, 0x0d2e3, 0x0c960, 0x0d557, 0x0d4a0, 0x0da50, 0x05d55, 0x056a0, 0x0a6d0, 0x055d4,
+            0x052d0, 0x0a9b8, 0x0a950, 0x0b4a0, 0x0b6a6, 0x0ad50, 0x055a0, 0x0aba4, 0x0a5b0, 0x052b0,
+            0x0b273, 0x06930, 0x07337, 0x06aa0, 0x0ad50, 0x14b55, 0x04b60, 0x0a570, 0x054e4, 0x0d160,
+            0x0e968, 0x0d520, 0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a2d0, 0x0d150, 0x0f252,
+            0x0d520
+        ];
+        const GAN = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+        const ZHI = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+        const ZODIAC = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"];
+        const LUNAR_MONTHS_ZH = ["正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "冬", "腊"];
+        const LUNAR_MONTHS_EN = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
+        const LUNAR_DAYS_ZH = [
+            "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+            "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+            "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
+        ];
+
+        function lunarYearDays(y) {
+            let sum = 348;
+            for (let i = 0x8000; i > 0x8; i >>= 1) {
+                sum += (LUNAR_INFO[y - 1900] & i) ? 1 : 0;
+            }
+            return sum + leapMonthDays(y);
+        }
+        function leapMonth(y) {
+            return LUNAR_INFO[y - 1900] & 0xf;
+        }
+        function leapMonthDays(y) {
+            if (!leapMonth(y)) return 0;
+            return (LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29;
+        }
+        function lunarMonthDays(y, m) {
+            return (LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29;
+        }
+
+        function getLunarDateInfo(dateObj) {
+            const target = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const base = new Date(1900, 0, 31);
+            let offset = Math.round((target.getTime() - base.getTime()) / 86400000);
+            if (offset < 0 || offset > 73048) return null;
+
+            let lunarYear = 1900;
+            let daysInYear = 0;
+            for (let y = 1900; y <= 2100 && offset > 0; y++) {
+                daysInYear = lunarYearDays(y);
+                if (offset < daysInYear) {
+                    lunarYear = y;
+                    break;
+                }
+                offset -= daysInYear;
+                lunarYear = y + 1;
+            }
+
+            const leap = leapMonth(lunarYear);
+            let isLeap = false;
+            let lunarMonth = 1;
+            let daysInMonth = 0;
+
+            for (let m = 1; m <= 12 && offset >= 0; m++) {
+                if (leap > 0 && m === (leap + 1) && !isLeap) {
+                    --m;
+                    isLeap = true;
+                    daysInMonth = leapMonthDays(lunarYear);
+                } else {
+                    daysInMonth = lunarMonthDays(lunarYear, m);
+                }
+                if (offset < daysInMonth) {
+                    lunarMonth = m;
+                    break;
+                }
+                offset -= daysInMonth;
+                if (isLeap && m === leap) {
+                    isLeap = false;
+                }
+            }
+
+            const lunarDay = Math.max(1, offset + 1);
+            const ganIndex = ((lunarYear - 4) % 10 + 10) % 10;
+            const zhiIndex = ((lunarYear - 4) % 12 + 12) % 12;
+            const gzYear = `${GAN[ganIndex]}${ZHI[zhiIndex]}`;
+            const zodiac = ZODIAC[zhiIndex];
+            const monthNameZh = `${isLeap ? '闰' : ''}${LUNAR_MONTHS_ZH[lunarMonth - 1]}月`;
+            const dayNameZh = LUNAR_DAYS_ZH[lunarDay - 1] || `${lunarDay}日`;
+
+            const festMap = {
+                "1-1": "春节",
+                "1-15": "元宵节",
+                "2-2": "龙抬头",
+                "5-5": "端午节",
+                "7-7": "七夕节",
+                "7-15": "中元节",
+                "8-15": "中秋节",
+                "9-9": "重阳节",
+                "12-8": "腊八节",
+                "12-23": "小年"
+            };
+            const nextDay = new Date(target.getTime() + 86400000);
+            const isEve = getLunarDateInfo(nextDay)?.month === 1 && getLunarDateInfo(nextDay)?.day === 1;
+            const festivalZh = isEve ? "除夕" : (isLeap ? "" : (festMap[`${lunarMonth}-${lunarDay}`] || ""));
+
+            return {
+                year: lunarYear,
+                month: lunarMonth,
+                day: lunarDay,
+                isLeap,
+                gzYear,
+                zodiac,
+                monthNameZh,
+                dayNameZh,
+                festivalZh,
+                monthNameEn: `${isLeap ? 'Leap ' : ''}${LUNAR_MONTHS_EN[lunarMonth - 1]} Mo`
+            };
+        }
+
+        function renderLunarInfo(now = new Date()) {
+            const textEl = document.getElementById('lunar-text');
+            if (!textEl) return;
+            const info = getLunarDateInfo(now);
+            if (!info) {
+                textEl.innerText = currentLang === 'zh' ? '农历超出计算范围' : 'Out of lunar range';
+                return;
+            }
+            if (currentLang === 'zh') {
+                const festPart = info.festivalZh ? ` · ${info.festivalZh}` : '';
+                textEl.innerText = `${t('lunarPrefix')} ${info.gzYear}年(${info.zodiac}) ${info.monthNameZh}${info.dayNameZh}${festPart}`;
+            } else {
+                const festPart = info.festivalZh ? ` · ${info.festivalZh}` : '';
+                textEl.innerText = `${t('lunarPrefix')}: ${info.monthNameEn}, Day ${info.day}${festPart}`;
+            }
+        }
+
         function updateClockAndGreeting() {
             const now = new Date();
             const y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), h = now.getHours();
             const clockEl = document.getElementById('clock');
             if (clockEl) clockEl.innerText = `${String(h).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+            renderLunarInfo(now);
 
             let greetStr = "";
             if (currentLang === 'zh') {
@@ -1533,12 +1716,9 @@
             if (isAutoMatchTabEnabled()) {
                 const nameInput = document.getElementById('site-name');
                 const iconInput = document.getElementById('site-icon-url');
-                const { matched, normalizedUrl, iconUrl } = autoMatchTabIconAndUrl(nameInput ? nameInput.value : '', val);
+                const { matched, iconUrl } = autoMatchTabIconAndUrl(nameInput ? nameInput.value : '', val);
                 if (matched && nameInput && !nameInput.value.trim()) nameInput.value = matched.name;
                 if (iconUrl && iconInput && !iconInput.value.trim()) iconInput.value = iconUrl;
-                if (normalizedUrl && !/^https?:\/\//i.test(val.trim()) && val.trim().includes('.')) {
-                    // 保留用户输入节奏，保存时统一补全协议
-                }
             }
             updateMatchedIconPreview();
             renderQuickSitePresets();
