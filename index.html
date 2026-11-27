@@ -362,23 +362,14 @@
         </div>
 
         
-        <!-- 独立标签页区域（不归属于任何分类） -->
+        <!-- 游离单个标签页（无分类外框，直接以单个标签形式存在于页面中） -->
         <div id="standalone-tabs-section" class="w-full mb-8 relative z-20" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)">
-            <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xl border border-indigo-500/15">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-xs">
-                            <i class="fas fa-thumbtack"></i>
-                        </span>
-                        <span id="standalone-tabs-title" class="text-sm font-semibold text-indigo-300">独立标签页</span>
-                        <span id="standalone-tabs-count" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800/80 text-slate-400 border border-slate-700/60">0</span>
-                    </div>
-                    <button type="button" onclick="openModal('add-standalone')" class="admin-only text-xs px-3 py-1.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30 transition-colors cursor-pointer flex items-center gap-1.5">
-                        <i class="fas fa-plus text-[10px]"></i>
-                        <span id="add-standalone-btn-text">添加独立标签</span>
-                    </button>
-                </div>
-                <div id="standalone-tabs-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 min-h-[44px]" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)"></div>
+            <div id="standalone-tabs-list" class="flex flex-wrap items-center justify-center gap-2.5 min-h-[36px]" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)"></div>
+            <div class="admin-only mt-2.5 flex justify-center">
+                <button type="button" onclick="openModal('add-standalone')" class="text-[11px] px-3 py-1 rounded-full bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/30 border-dashed transition-colors cursor-pointer inline-flex items-center gap-1">
+                    <i class="fas fa-plus text-[9px]"></i>
+                    <span id="add-standalone-btn-text">添加游离标签</span>
+                </button>
             </div>
         </div>
 
@@ -2056,14 +2047,10 @@
         function renderStandaloneTabs() {
             const section = document.getElementById('standalone-tabs-section');
             const listBox = document.getElementById('standalone-tabs-list');
-            const countEl = document.getElementById('standalone-tabs-count');
-            const titleEl = document.getElementById('standalone-tabs-title');
             const addTextEl = document.getElementById('add-standalone-btn-text');
             if (!section || !listBox) return;
 
-            if (titleEl) titleEl.innerText = currentLang === 'zh' ? '独立标签页' : 'Standalone Tabs';
-            if (addTextEl) addTextEl.innerText = currentLang === 'zh' ? '添加独立标签' : 'Add Tab';
-            if (countEl) countEl.innerText = String(standaloneTabs.length);
+            if (addTextEl) addTextEl.innerText = currentLang === 'zh' ? '添加游离标签' : 'Add Tab';
 
             const isEdit = localStorage.getItem('nav_edit_mode') === 'true';
             if (standaloneTabs.length === 0 && !isEdit) {
@@ -2074,7 +2061,7 @@
             section.classList.remove('hidden');
 
             if (standaloneTabs.length === 0) {
-                listBox.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400/70 py-3">${getStandaloneEmptyText()}</div>`;
+                listBox.innerHTML = `<div class="px-3.5 py-1.5 rounded-full border border-dashed border-indigo-400/35 text-[11px] text-slate-400/80">${currentLang === 'zh' ? '可将分类中的单个标签拖到这里变成游离标签' : 'Drag any tag from a category here to detach it'}</div>`;
                 return;
             }
 
@@ -2082,36 +2069,34 @@
                 const displayName = link.name || '未命名';
                 const matchedPreset = findMatchedPreset(displayName) || findMatchedPreset(link.url);
                 let displayIcon = matchedPreset
-                    ? `<div class="w-5 h-5 rounded-full bg-indigo-500/20 ${matchedPreset.color} flex items-center justify-center shrink-0 text-[10px]"><i class="${matchedPreset.iconClass}"></i></div>`
-                    : `<div class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0 text-[10px]">${displayName.charAt(0).toUpperCase()}</div>`;
+                    ? `<div class="w-4 h-4 rounded-full bg-indigo-500/20 ${matchedPreset.color} flex items-center justify-center shrink-0 text-[9px]"><i class="${matchedPreset.iconClass}"></i></div>`
+                    : `<div class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0 text-[9px]">${displayName.charAt(0).toUpperCase()}</div>`;
                 if (link.icon && /^https?:\/\//i.test(link.icon.trim())) {
-                    displayIcon = `<img src="${link.icon.trim()}" draggable="false" onerror="this.style.display='none'" class="w-5 h-5 rounded object-contain shrink-0" alt="icon" />`;
+                    displayIcon = `<img src="${link.icon.trim()}" draggable="false" onerror="this.style.display='none'" class="w-4 h-4 rounded-full object-contain shrink-0" alt="icon" />`;
                 } else {
                     try {
                         if (link.url) {
-                            displayIcon = `<img src="https://unavatar.io/duckduckgo/${new URL(link.url).hostname}" draggable="false" onerror="this.style.display='none'" class="w-5 h-5 rounded object-contain shrink-0" alt="icon" />`;
+                            displayIcon = `<img src="https://unavatar.io/duckduckgo/${new URL(link.url).hostname}" draggable="false" onerror="this.style.display='none'" class="w-4 h-4 rounded-full object-contain shrink-0" alt="icon" />`;
                         }
                     } catch (e) {}
                 }
 
                 return `
-                    <div class="group relative flex items-center justify-between p-2.5 bg-slate-500/5 border border-slate-500/15 rounded-xl hover:bg-indigo-600/15 hover:border-indigo-500/30 transition-all"
+                    <div class="group glass-card inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-indigo-400/20 hover:border-indigo-400/60 hover:bg-indigo-600/15 transition-all shrink-0"
                          draggable="true"
                          ondragstart="handleStandaloneDragStart(event, ${idx})"
                          ondragend="handleDragEnd(event)"
                          ondragover="handleDragOver(event)"
                          ondrop="handleStandaloneDrop(event, ${idx})">
-                        <div class="flex items-center w-full overflow-hidden">
-                            <i class="fas fa-grip-vertical text-slate-500 opacity-0 group-hover:opacity-60 transition-opacity mr-1.5 cursor-move admin-only text-[10px] shrink-0"></i>
-                            <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2 truncate w-full pr-10">
-                                ${displayIcon}
-                                <span class="text-xs sm:text-sm font-medium truncate">${displayName}</span>
-                            </a>
-                        </div>
-                        <div class="admin-only absolute right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                            <button type="button" onclick="openModal('edit-standalone', null, ${idx})" class="text-slate-400 hover:text-sky-400 bg-slate-500/20 px-1.5 py-0.5 rounded cursor-pointer text-[10px]" title="编辑"><i class="fas fa-pen"></i></button>
-                            <button type="button" onclick="deleteStandaloneTab(${idx})" class="text-slate-400 hover:text-red-400 bg-slate-500/20 px-1.5 py-0.5 rounded cursor-pointer text-[10px]" title="删除"><i class="fas fa-trash-alt"></i></button>
-                        </div>
+                        <i class="fas fa-grip-vertical text-slate-400 opacity-0 group-hover:opacity-70 transition-opacity cursor-move admin-only text-[9px]"></i>
+                        <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5">
+                            ${displayIcon}
+                            <span class="text-xs font-medium whitespace-nowrap">${displayName}</span>
+                        </a>
+                        <span class="admin-only inline-flex items-center gap-1 ml-0.5">
+                            <button type="button" onclick="openModal('edit-standalone', null, ${idx})" class="text-slate-400 hover:text-sky-400 cursor-pointer text-[10px]" title="编辑"><i class="fas fa-pen"></i></button>
+                            <button type="button" onclick="deleteStandaloneTab(${idx})" class="text-slate-400 hover:text-red-400 cursor-pointer text-[10px]" title="删除"><i class="fas fa-times"></i></button>
+                        </span>
                     </div>
                 `;
             }).join('');
