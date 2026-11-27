@@ -170,6 +170,12 @@
                         <input type="checkbox" id="toggle-fixed-size" checked onchange="setStandaloneBehavior('fixedSize', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
                 </div>
+                <div class="px-2.5 py-2 rounded-xl bg-slate-800/70 border border-slate-700/60 flex items-center justify-between gap-2 text-[11px]">
+                    <span class="text-indigo-300 font-medium inline-flex items-center gap-1.5">
+                        <i class="fas fa-object-ungroup"></i> 分离编辑模式
+                    </span>
+                    <span class="text-slate-400 truncate">可拖出标签为游离标签或拖入分类</span>
+                </div>
             </div>
 
             <!-- 1.8 账号功能（支持本地多账号切换/注册/登录/导出导入配置） -->
@@ -402,24 +408,6 @@
         </div>
 
         <!-- 自由编辑导航卡片网格 -->
-                <!-- 主界面分离编辑快捷栏（编辑模式下可用） -->
-        <div id="detached-edit-bar" class="admin-only w-full max-w-[1840px] mb-5 px-4 py-2.5 rounded-2xl glass-card border border-indigo-500/30 flex flex-wrap items-center justify-between gap-3 relative z-[95]">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-                <span class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 font-semibold inline-flex items-center gap-1.5">
-                    <i class="fas fa-object-ungroup"></i> 分离编辑模式
-                </span>
-                <span class="text-slate-300 text-[11px]">可将分类中的单个标签转出为游离标签，或直接拖拽到空白处/其他分类</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openModal('add-standalone')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5">
-                    <i class="fas fa-plus text-[10px]"></i> 新增独立标签
-                </button>
-                <button type="button" onclick="toggleStandaloneFreeDragQuick()" id="quick-toggle-freedrag-btn" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 text-xs cursor-pointer transition-colors inline-flex items-center gap-1.5">
-                    <i class="fas fa-arrows-alt text-indigo-400 text-[11px]"></i> <span id="quick-freedrag-text">自由拖拽：开</span>
-                </button>
-            </div>
-        </div>
-
 <div id="main-nav-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 relative z-10 items-start">
             <div id="add-section-card" class="admin-only glass-card rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer hover:border-indigo-500/50 transition-all border-dashed border-2 border-slate-500/30" onclick="openModal('add-section')" style="min-height: 180px;">
                 <i class="fas fa-plus text-3xl text-slate-400 mb-2"></i>
@@ -1762,6 +1750,14 @@
             const linkFields = document.getElementById('link-modal-fields');
 
             if (mode === 'add-section' || mode === 'edit-section') {
+                if (mode === 'edit-section' && !modalState.secId) {
+                    if (secs.length > 0) {
+                        modalState.secId = secs[0].id;
+                    } else {
+                        alert(currentLang === 'zh' ? '当前还没有可编辑的分类区域，请先添加分类！' : 'No category available to edit yet. Please add a category first.');
+                        return;
+                    }
+                }
                 titleEl.innerText = mode === 'add-section' ? '添加分类区域' : '编辑分类区域';
                 secFields.classList.remove('hidden');
                 linkFields.classList.add('hidden');
@@ -1769,6 +1765,8 @@
                 const secObj = mode === 'edit-section' ? secs.find(s => s.id === modalState.secId) : null;
                 document.getElementById('section-name-input').value = secObj ? (secObj.title || '') : '';
                 document.getElementById('section-icon-input').value = secObj ? (secObj.icon || '') : '';
+                const panel = document.getElementById('theme-panel');
+                if (panel) panel.classList.add('hidden');
             } else {
                 const isStandaloneMode = modalState.secId === '__standalone__';
                 titleEl.innerText = mode === 'add-link'
