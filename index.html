@@ -1340,16 +1340,16 @@
                              ondragend="handleDragEnd(event)"
                              ondragover="handleDragOver(event)"
                              ondrop="handleDrop(event, 'link', '${sec.id}', ${idx})">
-                            <div class="flex items-center w-full overflow-hidden">
+                            <div class="flex items-center min-w-0 flex-1 overflow-hidden">
                                 <i class="fas fa-grip-vertical text-slate-500 opacity-0 group-hover:opacity-60 transition-opacity ${dragMrClass} cursor-grab admin-only text-[10px] shrink-0"></i>
-                                <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" onclick="if (Date.now() < suppressNextClickUntil || localStorage.getItem('nav_edit_mode') === 'true') event.preventDefault();" class="flex items-center ${spaceXClass} truncate w-full ${prClass}">
+                                <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" onclick="if (Date.now() < suppressNextClickUntil) { event.preventDefault(); return; } if (localStorage.getItem('nav_edit_mode') === 'true') { event.preventDefault(); openModal('edit-link', '${sec.id}', ${idx}); }" class="flex items-center ${spaceXClass} truncate w-full ${prClass}">
                                     ${displayIcon} <span class="${textSizeClass} font-medium truncate">${displayName}</span>
                                 </a>
                             </div>
-                            <div class="admin-only absolute ${btnGroupClass} flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 z-[30]">
-                                <button type="button" onclick="event.stopPropagation(); detachLinkToStandalone('${sec.id}', ${idx})" title="转出为游离标签" class="text-slate-300 hover:text-amber-300 bg-slate-800/85 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-external-link-alt"></i></button>
-                                <button type="button" onclick="event.stopPropagation(); openModal('edit-link', '${sec.id}', ${idx})" title="编辑标签" class="text-slate-300 hover:text-sky-400 bg-slate-800/85 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-pen"></i></button>
-                                <button type="button" onclick="event.stopPropagation(); deleteLinkByIndex('${sec.id}', ${idx})" title="删除标签" class="text-slate-300 hover:text-red-400 bg-slate-800/85 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-trash-alt"></i></button>
+                            <div class="admin-only ${btnGroupClass} flex items-center gap-1 opacity-85 group-hover:opacity-100 transition-opacity shrink-0 z-[40] ml-1" onmousedown="event.stopPropagation()">
+                                <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); detachLinkToStandalone('${sec.id}', ${idx})" title="转出为游离标签" class="text-amber-300 hover:text-amber-200 bg-slate-900/90 border border-slate-700/70 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-external-link-alt"></i></button>
+                                <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); openModal('edit-link', '${sec.id}', ${idx})" title="编辑标签" class="text-sky-300 hover:text-sky-200 bg-slate-900/90 border border-slate-700/70 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-pen"></i></button>
+                                <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); deleteLinkByIndex('${sec.id}', ${idx})" title="删除标签" class="text-red-300 hover:text-red-200 bg-slate-900/90 border border-slate-700/70 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-trash-alt"></i></button>
                             </div>
                         </div>`;
                     });
