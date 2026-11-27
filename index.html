@@ -112,6 +112,7 @@
         </button>
 
         <div id="theme-panel" class="fixed sm:absolute right-4 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-2rem)] sm:w-96 max-h-[86vh] overflow-y-auto bg-slate-900/95 border border-slate-700/80 rounded-2xl shadow-2xl hidden backdrop-blur-xl p-4 space-y-4 z-[160] text-slate-100" onclick="event.stopPropagation()">
+            <!-- 顶部标题与全局重置 -->
             <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
                 <span class="text-xs font-bold tracking-wide text-indigo-400 flex items-center gap-1.5">
                     <i class="fas fa-sliders-h"></i> <span data-i18n="settingsTitle">外观、模块与编辑设置</span>
@@ -119,16 +120,20 @@
                 <button type="button" onclick="resetAppearanceSettings()" class="text-[11px] text-slate-400 hover:text-amber-400 transition-colors cursor-pointer" data-i18n="resetAll">恢复默认</button>
             </div>
 
-            <!-- 1. 首页组件开关：时间 / 标题 / 天气功能 / 搜索 -->
-            <div class="space-y-2 border-b border-slate-800 pb-3">
+            <!-- 模块 1：首页组件显隐 -->
+            <div class="space-y-2 border-b border-slate-800 pb-3" id="menu-mod-1-visibility">
                 <div class="text-[11px] font-bold text-slate-300 flex items-center justify-between">
-                    <span>首页模块开关</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px]">01</span>首页模块开关</span>
                     <span class="text-[10px] font-normal text-slate-400">独立显隐控制</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
                         <span class="flex items-center gap-1.5 text-slate-200"><i class="far fa-clock text-indigo-400"></i>时间</span>
                         <input type="checkbox" id="toggle-module-clock" checked onchange="setModuleVisibility('clock', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
+                    </label>
+                    <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
+                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-calendar-alt text-amber-400"></i>日期农历</span>
+                        <input type="checkbox" id="toggle-module-calendar" checked onchange="setModuleVisibility('calendar', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
                     <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
                         <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-heading text-purple-400"></i>标题</span>
@@ -138,18 +143,18 @@
                         <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-cloud-sun text-emerald-400"></i>天气功能</span>
                         <input type="checkbox" id="toggle-module-weather" checked onchange="setModuleVisibility('weather', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
-                    <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-search text-sky-400"></i>搜索</span>
+                    <label class="col-span-2 flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
+                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-search text-sky-400"></i>搜索栏</span>
                         <input type="checkbox" id="toggle-module-search" checked onchange="setModuleVisibility('search', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
                 </div>
             </div>
 
-            <!-- 1.5 编辑模式与游离标签交互开关 -->
-            <div class="space-y-2.5 border-b border-slate-800 pb-3">
+            <!-- 模块 2：编辑开关、游离行为与分类/独立标签工作台 -->
+            <div class="space-y-3 border-b border-slate-800 pb-3" id="menu-mod-2-editor">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                        <i class="fas fa-edit text-indigo-400"></i>
+                        <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px]">02</span>
                         <span id="settings-edit-mode-label">编辑模式：关</span>
                     </span>
                     <button type="button" id="edit-mode-toggle" onclick="toggleEditMode()" class="px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700/80 flex items-center gap-2 text-xs font-medium text-slate-300 hover:text-indigo-300 transition-all cursor-pointer select-none">
@@ -176,12 +181,58 @@
                     </span>
                     <span class="text-slate-400 truncate">可拖出标签为游离标签或拖入分类</span>
                 </div>
+
+                <!-- 2A. 分类与分类内标签编辑 -->
+                <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1">
+                            <i class="fas fa-folder-plus"></i> 分类与标签编辑
+                        </span>
+                        <button type="button" onclick="openModal('add-section')" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-medium cursor-pointer transition-colors flex items-center gap-1">
+                            <i class="fas fa-plus text-[9px]"></i> 添加分类区域
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="settings-section-select" class="text-[11px] text-slate-400 shrink-0">当前分类</label>
+                        <select id="settings-section-select" onchange="onSettingsSectionSelect(this.value)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"></select>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="openModal('add-link', getSelectedSettingsSectionId() || '__standalone__')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium cursor-pointer transition-colors">
+                            <i class="fas fa-tag mr-1"></i>添加标签
+                        </button>
+                        <button type="button" onclick="openModal('edit-section', getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="重命名/换图标">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        <button type="button" onclick="deleteSectionById(getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/30 text-[11px] cursor-pointer transition-colors" title="删除当前分类">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+
+                    <div id="settings-section-tags-list" class="max-h-36 overflow-y-auto space-y-1.5 pt-1"></div>
+                </div>
+
+                <!-- 2B. 独立标签页编辑 -->
+                <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2" id="standalone-settings-block">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
+                            <i class="fas fa-thumbtack"></i>
+                            <span>独立标签页</span>
+                        </span>
+                        <button type="button" onclick="openModal('add-standalone')" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-medium cursor-pointer transition-colors flex items-center gap-1">
+                            <i class="fas fa-plus text-[9px]"></i> 添加独立标签
+                        </button>
+                    </div>
+                    <div id="settings-standalone-tags-list" class="max-h-32 overflow-y-auto space-y-1.5"></div>
+                </div>
             </div>
 
-            <!-- 1.8 账号功能（支持本地多账号切换/注册/登录/导出导入配置） -->
+            <!-- 模块 3：账号中心 -->
             <div class="space-y-2.5 border-b border-slate-800 pb-3" id="account-settings-block">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
+                        <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px]">03</span>
                         <i class="fas fa-user-circle"></i>
                         <span>账号中心</span>
                     </span>
@@ -236,57 +287,12 @@
                 </div>
             </div>
 
-            <!-- 2. 分类与标签详细编辑工作台 -->
-            <div class="space-y-3 border-b border-slate-800 pb-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
-                        <i class="fas fa-folder-plus"></i>
-                        <span>分类与标签编辑工作台</span>
-                    </span>
-                    <button type="button" onclick="openModal('add-section')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer transition-colors flex items-center gap-1">
-                        <i class="fas fa-plus text-[10px]"></i> 添加分类区域
-                    </button>
+            <!-- 模块 4：语言与色彩模式 -->
+            <div class="space-y-2.5 border-b border-slate-800 pb-3" id="menu-mod-4-lang-theme">
+                <div class="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px]">04</span>
+                    <span>语言与色彩</span>
                 </div>
-
-                <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <label for="settings-section-select" class="text-[11px] text-slate-400 shrink-0">当前分类</label>
-                        <select id="settings-section-select" onchange="onSettingsSectionSelect(this.value)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"></select>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" onclick="openModal('add-link', getSelectedSettingsSectionId() || '__standalone__')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium cursor-pointer transition-colors">
-                            <i class="fas fa-tag mr-1"></i>添加标签
-                        </button>
-                        <button type="button" onclick="openModal('edit-section', getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="重命名/换图标">
-                            <i class="fas fa-pen"></i>
-                        </button>
-                        <button type="button" onclick="deleteSectionById(getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/30 text-[11px] cursor-pointer transition-colors" title="删除当前分类">
-                            <i class="fas fa-trash-alt"></i>
-                        </button>
-                    </div>
-
-                    <div id="settings-section-tags-list" class="max-h-36 overflow-y-auto space-y-1.5 pt-1"></div>
-                </div>
-            </div>
-
-            
-            <!-- 2.5 独立标签页管理 -->
-            <div class="space-y-2 border-b border-slate-800 pb-3" id="standalone-settings-block">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
-                        <i class="fas fa-thumbtack"></i>
-                        <span>独立标签页</span>
-                    </span>
-                    <button type="button" onclick="openModal('add-standalone')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer transition-colors flex items-center gap-1">
-                        <i class="fas fa-plus text-[10px]"></i> 添加独立标签
-                    </button>
-                </div>
-                <div id="settings-standalone-tags-list" class="max-h-32 overflow-y-auto space-y-1.5"></div>
-            </div>
-
-            <!-- 3. 语言与色彩模式 -->
-            <div class="space-y-2.5 border-b border-slate-800 pb-3">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-bold text-slate-400" data-i18n="langTitle">语言 / Language</span>
                     <div class="flex gap-1.5">
@@ -304,8 +310,12 @@
                 </div>
             </div>
 
-            <!-- 4. 行列数与透明度 -->
-            <div class="space-y-3 border-b border-slate-800 pb-3">
+            <!-- 模块 5：行列数与透明度 -->
+            <div class="space-y-3 border-b border-slate-800 pb-3" id="menu-mod-5-layout">
+                <div class="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px]">05</span>
+                    <span>网格与卡片质感</span>
+                </div>
                 <div>
                     <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
                         <span data-i18n="gridColsLabel">大屏分类列数</span>
@@ -337,10 +347,10 @@
                 </div>
             </div>
 
-            <!-- 5. 多图源底纸选择 -->
-            <div class="space-y-2.5">
+            <!-- 模块 6：多图源底纸选择 -->
+            <div class="space-y-2.5" id="menu-mod-6-wallpaper">
                 <div class="flex justify-between items-center">
-                    <label class="text-[11px] text-slate-300 font-bold" data-i18n="bgTitle">底纸 / 壁纸选择</label>
+                    <label class="text-[11px] text-slate-300 font-bold flex items-center gap-1.5" data-i18n="bgTitle"><span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px]">06</span>底纸 / 壁纸选择</label>
                     <button type="button" onclick="clearCustomBg()" id="clear-bg-btn" class="text-[10px] text-red-400 hover:underline hidden cursor-pointer" data-i18n="clearBg">清除壁纸</button>
                 </div>
 
@@ -364,9 +374,52 @@
     <!-- 主容器 -->
     <div class="w-full max-w-[1840px] mx-auto px-4 sm:px-8 lg:px-10 py-10 lg:py-16 flex flex-col items-center">
 
-        <!-- 顶部时间 / 标题 / 天气区域 -->
-        <div id="hero-header-block" class="text-center mb-8 animate-fade-in">
+        <!-- 顶部时间 / 日期农历万年历 / 标题 / 天气区域 -->
+        <div id="hero-header-block" class="text-center mb-8 animate-fade-in relative z-[80]">
             <h1 id="clock" class="text-5xl lg:text-7xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 mb-2">00:00:00</h1>
+
+            <div id="perpetual-calendar-wrap" class="flex flex-col items-center mb-2.5">
+                <button type="button" id="calendar-summary-btn" onclick="togglePerpetualCalendarPanel(event)" class="glass-card inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-indigo-400/20 hover:border-indigo-400/55 transition-all cursor-pointer select-none">
+                    <i class="fas fa-calendar-day text-amber-400"></i>
+                    <span id="solar-date-text" class="font-semibold">2026年11月27日 星期五</span>
+                    <span class="opacity-35">·</span>
+                    <span id="lunar-date-text" class="text-amber-300 font-semibold">丙午年 十月十九</span>
+                    <span id="zodiac-ganzhi-text" class="text-[11px] px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300">马年 · 己亥月</span>
+                    <i id="calendar-chevron-icon" class="fas fa-chevron-down text-[10px] opacity-65 ml-0.5"></i>
+                </button>
+
+                <!-- 万年历月历面板（点击日期栏展开/收起，支持切换月份与查看每日公农历） -->
+                <div id="perpetual-calendar-panel" class="hidden mt-2.5 w-[min(92vw,376px)] glass-card rounded-2xl p-4 border border-slate-500/25 shadow-2xl text-left" onclick="event.stopPropagation()">
+                    <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-500/15">
+                        <div>
+                            <div id="cal-panel-month-title" class="text-sm font-bold text-indigo-400">2026年 11月</div>
+                            <div id="cal-panel-lunar-subtitle" class="text-[11px] opacity-80">丙午马年 · 十月</div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="shiftCalendarMonth(-1)" class="px-2 py-1 rounded-lg bg-slate-500/10 hover:bg-indigo-500/20 text-xs cursor-pointer" title="上个月"><i class="fas fa-chevron-left"></i></button>
+                            <button type="button" onclick="jumpCalendarToday()" class="px-2 py-1 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-300 text-[11px] font-medium cursor-pointer">今天</button>
+                            <button type="button" onclick="shiftCalendarMonth(1)" class="px-2 py-1 rounded-lg bg-slate-500/10 hover:bg-indigo-500/20 text-xs cursor-pointer" title="下个月"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold opacity-65 mb-1.5">
+                        <span class="text-rose-400">日</span>
+                        <span>一</span>
+                        <span>二</span>
+                        <span>三</span>
+                        <span>四</span>
+                        <span>五</span>
+                        <span class="text-sky-400">六</span>
+                    </div>
+                    <div id="perpetual-calendar-days" class="grid grid-cols-7 gap-1 text-center"></div>
+
+                    <div id="perpetual-calendar-detail" class="mt-3 pt-2.5 border-t border-slate-500/15 flex items-center justify-between gap-2 text-xs">
+                        <span id="cal-selected-solar" class="font-semibold">2026-11-27 周五</span>
+                        <span id="cal-selected-lunar" class="text-amber-300 font-medium">农历丙午年十月十九</span>
+                    </div>
+                </div>
+            </div>
+
             <div id="hero-subtitle-row" class="flex flex-wrap items-center justify-center gap-3 text-sm md:text-base font-medium tracking-wide opacity-90">
                 <span id="greeting" class="text-indigo-400">正在筹备问候语...</span>
                 <span id="hero-divider" class="opacity-30">|</span>
@@ -518,6 +571,7 @@
 
         const DEFAULT_MODULES = {
             clock: true,
+            calendar: true,
             title: true,
             weather: true,
             search: true
@@ -579,6 +633,7 @@
             document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
             applyLanguage();
             updateClockAndGreeting();
+        renderCalendarSummaryAndPanel();
             renderWeather();
             selectEngine(currentEngineKey);
         }
@@ -607,11 +662,14 @@
 
         function applyModuleVisibility() {
             const showClock = moduleVisibility.clock !== false;
+            const showCalendar = moduleVisibility.calendar !== false;
             const showTitle = moduleVisibility.title !== false;
             const showWeather = moduleVisibility.weather !== false;
             const showSearch = moduleVisibility.search !== false;
 
             const clockEl = document.getElementById('clock');
+            const calWrapEl = document.getElementById('perpetual-calendar-wrap');
+            const calPanelEl = document.getElementById('perpetual-calendar-panel');
             const greetingEl = document.getElementById('greeting');
             const weatherEl = document.getElementById('weather-info');
             const dividerEl = document.getElementById('hero-divider');
@@ -619,20 +677,271 @@
             const searchBlock = document.getElementById('search-section-block');
 
             if (clockEl) clockEl.classList.toggle('hidden', !showClock);
+            if (calWrapEl) calWrapEl.classList.toggle('hidden', !showCalendar);
+            if (!showCalendar && calPanelEl) calPanelEl.classList.add('hidden');
             if (greetingEl) greetingEl.classList.toggle('hidden', !showTitle);
             if (weatherEl) weatherEl.classList.toggle('hidden', !showWeather);
             if (dividerEl) dividerEl.classList.toggle('hidden', !(showTitle && showWeather));
-            if (heroBlock) heroBlock.classList.toggle('hidden', !(showClock || showTitle || showWeather));
+            if (heroBlock) heroBlock.classList.toggle('hidden', !(showClock || showCalendar || showTitle || showWeather));
             if (searchBlock) searchBlock.classList.toggle('hidden', !showSearch);
 
-            const c1 = document.getElementById('toggle-module-clock');
-            const c2 = document.getElementById('toggle-module-title');
-            const c3 = document.getElementById('toggle-module-weather');
-            const c4 = document.getElementById('toggle-module-search');
-            if (c1) c1.checked = showClock;
-            if (c2) c2.checked = showTitle;
-            if (c3) c3.checked = showWeather;
-            if (c4) c4.checked = showSearch;
+            const cClock = document.getElementById('toggle-module-clock');
+            const cCal = document.getElementById('toggle-module-calendar');
+            const cTitle = document.getElementById('toggle-module-title');
+            const cWeather = document.getElementById('toggle-module-weather');
+            const cSearch = document.getElementById('toggle-module-search');
+            if (cClock) cClock.checked = showClock;
+            if (cCal) cCal.checked = showCalendar;
+            if (cTitle) cTitle.checked = showTitle;
+            if (cWeather) cWeather.checked = showWeather;
+            if (cSearch) cSearch.checked = showSearch;
+        }
+
+        // --- 1.2 日期与万年历（公历 + 农历 + 干支生肖 + 月历面板） ---
+        const LUNAR_INFO = [
+            0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2,
+            0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977,
+            0x04970, 0x0a4b0, 0x0b4b5, 0x06a50, 0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970,
+            0x06566, 0x0d4a0, 0x0ea50, 0x06e95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950,
+            0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2, 0x0a950, 0x0b557,
+            0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5b0, 0x14573, 0x052b0, 0x0a9a8, 0x0e950, 0x06aa0,
+            0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0,
+            0x096d0, 0x04dd5, 0x04ad0, 0x0a4d0, 0x0d4d4, 0x0d250, 0x0d558, 0x0b540, 0x0b6a0, 0x195a6,
+            0x095b0, 0x049b0, 0x0a974, 0x0a4b0, 0x0b27a, 0x06a50, 0x06d40, 0x0af46, 0x0ab60, 0x09570,
+            0x04af5, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06b58, 0x055c0, 0x0ab60, 0x096d5, 0x092e0,
+            0x0c960, 0x0d954, 0x0d4a0, 0x0da50, 0x07552, 0x056a0, 0x0abb7, 0x025d0, 0x092d0, 0x0cab5,
+            0x0a950, 0x0b4a0, 0x0baa4, 0x0ad50, 0x055d9, 0x04ba0, 0x0a5b0, 0x15176, 0x052b0, 0x0a930,
+            0x07954, 0x06aa0, 0x0ad50, 0x05b52, 0x04b60, 0x096e6, 0x0a4e0, 0x0d260, 0x0ea65, 0x0d530,
+            0x05aa0, 0x076a3, 0x096d0, 0x04bd7, 0x04ad0, 0x0a4d0, 0x1d0b6, 0x0d250, 0x0d520, 0x0dd45,
+            0x0b5a0, 0x056d0, 0x055b2, 0x049b0, 0x0a577, 0x0a4b0, 0x0aa50, 0x1b255, 0x06d20, 0x0ada0,
+            0x14b63, 0x09370, 0x049f8, 0x04970, 0x064b0, 0x168a6, 0x0ea50, 0x06b20, 0x1a6c4, 0x0aae0,
+            0x0a2e0, 0x0d2e3, 0x0c960, 0x0d557, 0x0d4a0, 0x0da50, 0x05d55, 0x056a0, 0x0a6d0, 0x055d4,
+            0x052d0, 0x0a9b8, 0x0a950, 0x0b4a0, 0x0b6a6, 0x0ad50, 0x055a0, 0x0aba4, 0x0a5b0, 0x052b0,
+            0x0b273, 0x06930, 0x07337, 0x06aa0, 0x0ad50, 0x14b55, 0x04b60, 0x0a570, 0x054e4, 0x0d160,
+            0x0e968, 0x0d520, 0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a2d0, 0x0d150, 0x0f252,
+            0x0d520
+        ];
+        const GAN = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+        const ZHI = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+        const ZODIAC = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"];
+        const LUNAR_MONTH_NAMES = ["正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "冬", "腊"];
+        const LUNAR_DAY_NAMES = [
+            "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+            "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+            "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
+        ];
+        const WEEK_NAMES_ZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+        const WEEK_NAMES_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+        function lunarYearDays(y) {
+            let sum = 348;
+            for (let i = 0x8000; i > 0x8; i >>= 1) {
+                sum += (LUNAR_INFO[y - 1900] & i) ? 1 : 0;
+            }
+            return sum + leapMonthDays(y);
+        }
+
+        function leapMonth(y) {
+            return LUNAR_INFO[y - 1900] & 0xf;
+        }
+
+        function leapMonthDays(y) {
+            if (!leapMonth(y)) return 0;
+            return (LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29;
+        }
+
+        function monthDays(y, m) {
+            return (LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29;
+        }
+
+        function getLunarDateInfo(dateObj) {
+            const target = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const base = new Date(1900, 0, 31);
+            let offset = Math.round((target.getTime() - base.getTime()) / 86400000);
+            if (offset < 0) offset = 0;
+
+            let year = 1900;
+            let daysOfYear = 365;
+            for (year = 1900; year < 2101 && offset > 0; year++) {
+                daysOfYear = lunarYearDays(year);
+                if (offset < daysOfYear) break;
+                offset -= daysOfYear;
+            }
+
+            const leap = leapMonth(year);
+            let isLeap = false;
+            let month = 1;
+            let daysOfMonth = 30;
+            for (month = 1; month < 13 && offset > 0; month++) {
+                if (leap > 0 && month === (leap + 1) && !isLeap) {
+                    --month;
+                    isLeap = true;
+                    daysOfMonth = leapMonthDays(year);
+                } else {
+                    daysOfMonth = monthDays(year, month);
+                }
+                if (offset < daysOfMonth) break;
+                offset -= daysOfMonth;
+                if (isLeap && month === (leap + 1)) isLeap = false;
+            }
+
+            if (offset === 0 && leap > 0 && month === leap + 1) {
+                if (isLeap) isLeap = false;
+                else { isLeap = true; --month; }
+            }
+            if (offset < 0) {
+                offset += daysOfMonth;
+                --month;
+            }
+
+            const day = Math.max(1, Math.min(30, offset + 1));
+            const ganIndex = (year - 4) % 10;
+            const zhiIndex = (year - 4) % 12;
+            const ganZhiYear = `${GAN[(ganIndex + 10) % 10]}${ZHI[(zhiIndex + 12) % 12]}`;
+            const zodiac = ZODIAC[(zhiIndex + 12) % 12];
+            const monthLabel = `${isLeap ? '闰' : ''}${LUNAR_MONTH_NAMES[(month - 1) % 12]}月`;
+            const dayLabel = LUNAR_DAY_NAMES[day - 1];
+            const term = getSolarTerm(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+
+            return {
+                year,
+                month,
+                day,
+                isLeap,
+                ganZhiYear,
+                zodiac,
+                monthLabel,
+                dayLabel,
+                term,
+                shortDayText: term || (day === 1 ? monthLabel : dayLabel),
+                fullLunarText: `${ganZhiYear}${zodiac}年 ${monthLabel}${dayLabel}${term ? ` · ${term}` : ''}`
+            };
+        }
+
+        const nowInit = new Date();
+        let calendarViewYear = nowInit.getFullYear();
+        let calendarViewMonth = nowInit.getMonth();
+        let calendarSelectedDate = new Date(nowInit.getFullYear(), nowInit.getMonth(), nowInit.getDate());
+
+        function renderCalendarSummaryAndPanel() {
+            const now = new Date();
+            const todayInfo = getLunarDateInfo(now);
+            const solarEl = document.getElementById('solar-date-text');
+            const lunarEl = document.getElementById('lunar-date-text');
+            const badgeEl = document.getElementById('zodiac-ganzhi-text');
+
+            if (solarEl) {
+                if (currentLang === 'zh') {
+                    solarEl.innerText = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${WEEK_NAMES_ZH[now.getDay()]}`;
+                } else {
+                    solarEl.innerText = `${now.toLocaleString('en-US', { month: 'short' })} ${now.getDate()}, ${now.getFullYear()} · ${WEEK_NAMES_EN[now.getDay()]}`;
+                }
+            }
+            if (lunarEl) {
+                lunarEl.innerText = `${todayInfo.monthLabel}${todayInfo.dayLabel}${todayInfo.term ? ` · ${todayInfo.term}` : ''}`;
+            }
+            if (badgeEl) {
+                badgeEl.innerText = `${todayInfo.ganZhiYear}年 · ${todayInfo.zodiac}年`;
+            }
+
+            const panel = document.getElementById('perpetual-calendar-panel');
+            if (panel && !panel.classList.contains('hidden')) {
+                renderPerpetualCalendarGrid();
+            }
+        }
+
+        function renderPerpetualCalendarGrid() {
+            const titleEl = document.getElementById('cal-panel-month-title');
+            const subEl = document.getElementById('cal-panel-lunar-subtitle');
+            const daysBox = document.getElementById('perpetual-calendar-days');
+            const selSolarEl = document.getElementById('cal-selected-solar');
+            const selLunarEl = document.getElementById('cal-selected-lunar');
+            if (!daysBox) return;
+
+            const firstDay = new Date(calendarViewYear, calendarViewMonth, 1);
+            const startWeekday = firstDay.getDay();
+            const totalDays = new Date(calendarViewYear, calendarViewMonth + 1, 0).getDate();
+            const midInfo = getLunarDateInfo(new Date(calendarViewYear, calendarViewMonth, Math.min(15, totalDays)));
+
+            if (titleEl) titleEl.innerText = `${calendarViewYear}年 ${calendarViewMonth + 1}月`;
+            if (subEl) subEl.innerText = `${midInfo.ganZhiYear}${midInfo.zodiac}年 · 农历${midInfo.monthLabel}`;
+
+            const today = new Date();
+            const isSameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+            let html = '';
+            for (let i = 0; i < startWeekday; i++) {
+                html += `<div class="h-10 rounded-lg"></div>`;
+            }
+
+            for (let d = 1; d <= totalDays; d++) {
+                const cellDate = new Date(calendarViewYear, calendarViewMonth, d);
+                const info = getLunarDateInfo(cellDate);
+                const isToday = isSameDay(cellDate, today);
+                const isSelected = isSameDay(cellDate, calendarSelectedDate);
+                const isSpecial = !!(info.term || info.day === 1);
+
+                let cls = 'hover:bg-indigo-500/15 border border-transparent';
+                if (isSelected) cls = 'bg-indigo-600 text-white font-bold shadow';
+                else if (isToday) cls = 'bg-amber-500/20 text-amber-300 border border-amber-400/50 font-semibold';
+
+                const subCls = isSelected
+                    ? 'text-indigo-100'
+                    : (isSpecial ? 'text-amber-300 font-medium' : 'opacity-60');
+
+                html += `
+                    <button type="button" onclick="selectCalendarDay(${calendarViewYear}, ${calendarViewMonth}, ${d})" class="h-10 rounded-lg flex flex-col items-center justify-center leading-tight cursor-pointer transition-all ${cls}">
+                        <span class="text-xs">${d}</span>
+                        <span class="text-[9px] truncate max-w-full px-0.5 ${subCls}">${info.shortDayText}</span>
+                    </button>
+                `;
+            }
+            daysBox.innerHTML = html;
+
+            const selInfo = getLunarDateInfo(calendarSelectedDate);
+            if (selSolarEl) {
+                selSolarEl.innerText = `${calendarSelectedDate.getFullYear()}-${String(calendarSelectedDate.getMonth() + 1).padStart(2, '0')}-${String(calendarSelectedDate.getDate()).padStart(2, '0')} ${WEEK_NAMES_ZH[calendarSelectedDate.getDay()]}`;
+            }
+            if (selLunarEl) {
+                selLunarEl.innerText = `农历${selInfo.fullLunarText}`;
+            }
+        }
+
+        function togglePerpetualCalendarPanel(e) {
+            if (e) e.stopPropagation();
+            if (moduleVisibility.calendar === false) return;
+            const panel = document.getElementById('perpetual-calendar-panel');
+            const icon = document.getElementById('calendar-chevron-icon');
+            if (!panel) return;
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willOpen);
+            if (icon) {
+                icon.classList.toggle('fa-chevron-down', !willOpen);
+                icon.classList.toggle('fa-chevron-up', willOpen);
+            }
+            if (willOpen) {
+                renderPerpetualCalendarGrid();
+            }
+        }
+
+        function shiftCalendarMonth(delta) {
+            const target = new Date(calendarViewYear, calendarViewMonth + delta, 1);
+            calendarViewYear = target.getFullYear();
+            calendarViewMonth = target.getMonth();
+            renderPerpetualCalendarGrid();
+        }
+
+        function jumpCalendarToday() {
+            const now = new Date();
+            calendarViewYear = now.getFullYear();
+            calendarViewMonth = now.getMonth();
+            calendarSelectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            renderPerpetualCalendarGrid();
+        }
+
+        function selectCalendarDay(y, m, d) {
+            calendarSelectedDate = new Date(y, m, d);
+            renderPerpetualCalendarGrid();
         }
 
         // --- 2. 纯开关式编辑模式 ---
@@ -1132,12 +1441,22 @@
             } catch (e) {}
         }
 
+        function refreshSettingsMenuModules() {
+            updateEditSwitchUI();
+            applyModuleVisibility();
+            syncStandaloneBehaviorUI();
+            syncAppearanceUI();
+            renderAccountUI();
+            renderSettingsSectionEditor();
+            renderSettingsStandaloneEditor();
+        }
+
         function toggleThemeMenu(e) {
             e.stopPropagation();
             const panel = document.getElementById('theme-panel');
             panel.classList.toggle('hidden');
             if (!panel.classList.contains('hidden')) {
-                renderSettingsSectionEditor();
+                refreshSettingsMenuModules();
             }
         }
 
@@ -1433,6 +1752,7 @@
             }
             const greetEl = document.getElementById('greeting');
             if (greetEl) greetEl.innerText = greetStr;
+            renderCalendarSummaryAndPanel();
         }
         setInterval(updateClockAndGreeting, 1000);
 
@@ -2388,6 +2708,13 @@
         document.addEventListener('click', () => {
             document.getElementById('engine-menu').classList.add('hidden');
             document.getElementById('theme-panel').classList.add('hidden');
+            const calPanel = document.getElementById('perpetual-calendar-panel');
+            const calIcon = document.getElementById('calendar-chevron-icon');
+            if (calPanel) calPanel.classList.add('hidden');
+            if (calIcon) {
+                calIcon.classList.remove('fa-chevron-up');
+                calIcon.classList.add('fa-chevron-down');
+            }
         });
         document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
         updateEditSwitchUI();
