@@ -127,6 +127,24 @@
                         <input type="checkbox" id="toggle-module-search" checked onchange="setModuleVisibility('search', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
                 </div>
+
+                <!-- 天气地点自定义开关 -->
+                <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-emerald-300 flex items-center gap-1.5">
+                            <i class="fas fa-map-marker-alt text-[11px]"></i>
+                            <span data-i18n="weatherCustomLocSwitch">自定义天气地点</span>
+                        </span>
+                        <input type="checkbox" id="toggle-weather-custom-location" onchange="toggleCustomWeatherLocation(this.checked)" class="rounded accent-emerald-500 cursor-pointer">
+                    </div>
+                    <div id="weather-custom-loc-panel" class="hidden space-y-1.5 pt-0.5">
+                        <div class="flex gap-1.5">
+                            <input type="text" id="weather-city-input" data-i18n-placeholder="weatherCityPlace" placeholder="输入城市名（如：北京、上海、Tokyo）" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCustomWeatherCity();}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                            <button type="button" onclick="applyCustomWeatherCity()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium cursor-pointer shrink-0 transition-colors" data-i18n="applyBtn">应用</button>
+                        </div>
+                        <div id="weather-loc-status" class="text-[10px] text-slate-400">当前使用自动定位</div>
+                    </div>
+                </div>
             </div>
 
             <!-- 1.5 编辑模式开关（移入设置面板） -->
@@ -505,11 +523,19 @@
         };
         let moduleVisibility = Object.assign({}, DEFAULT_MODULES, JSON.parse(localStorage.getItem('nav_module_visibility') || '{}'));
 
+        const DEFAULT_WEATHER_LOCATION = {
+            customEnabled: false,
+            city: ''
+        };
+        let weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION, JSON.parse(localStorage.getItem('nav_weather_location') || '{}'));
+
         const i18n = {
             zh: {
                 pageTitle: "我的导航 - 智能多功能响应式导航", langTitle: "语言 / Language", themeTitle: "基础色彩模式 (本地偏好)",
                 modulesTitle: "首页模块开关", modulesHint: "独立显隐控制",
                 modClock: "时间", modTitle: "标题", modLunar: "农历", modWeather: "天气功能", modSearch: "搜索",
+                weatherCustomLocSwitch: "修改天气地点", weatherCityPlace: "输入城市名（如：北京、上海、Tokyo）",
+                weatherAutoStatus: "当前使用自动定位", weatherCustomStatus: "当前指定地点：", weatherCityNotFound: "未找到该城市，请尝试更精确的名称", weatherCityRequired: "请输入城市名称",
                 themeLight: "日间", themeDark: "夜间", bgTitle: "自定义背景 (全站同步)", bgInputPlace: "输入图片网址 https://...",
                 applyBtn: "应用", clearBg: "清除壁纸", weatherLoading: "正在定位测算天气...",
                 enGoogle: "谷歌 Google", enBing: "必应 Bing", enBaidu: "百度 Baidu", searchGoogle: "在 Google 中搜索...", searchBing: "在 必应 Bing 中搜索...", searchBaidu: "在 百度 Baidu 中搜索...", searchGithub: "在 GitHub 中搜索仓库...",
@@ -534,6 +560,8 @@
                 pageTitle: "My Nav - Smart Responsive Nav", langTitle: "Language / 语言", themeTitle: "Color Theme (Local Pref)",
                 modulesTitle: "Home Modules", modulesHint: "Visibility",
                 modClock: "Clock", modTitle: "Greeting", modLunar: "Lunar", modWeather: "Weather", modSearch: "Search",
+                weatherCustomLocSwitch: "Custom Weather Location", weatherCityPlace: "City name (e.g. Beijing, Shanghai, Tokyo)",
+                weatherAutoStatus: "Using auto location", weatherCustomStatus: "Custom location: ", weatherCityNotFound: "City not found, try a more specific name", weatherCityRequired: "Please enter a city name",
                 themeLight: "Light", themeDark: "Dark", bgTitle: "Custom Wallpaper (Cloud Sync)", bgInputPlace: "Image URL https://...",
                 applyBtn: "Apply", clearBg: "Clear Wallpaper", weatherLoading: "Fetching weather...",
                 enGoogle: "Google", enBing: "Bing", enBaidu: "Baidu", searchGoogle: "Search in Google...", searchBing: "Search in Bing...", searchBaidu: "Search in Baidu...", searchGithub: "Search in GitHub...",
@@ -563,11 +591,13 @@
             document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.getAttribute('data-i18n')); });
             document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
             selectEngine(currentEngineKey);
+            syncWeatherLocationUI();
         }
 
         function refreshAllViews() {
             updateEditSwitchUI();
             applyModuleVisibility();
+            syncWeatherLocationUI();
             syncAppearanceUI();
             renderDynamicSections();
             renderSettingsSectionEditor();
@@ -600,12 +630,6 @@
             const showWeather = moduleVisibility.weather !== false;
             const showSearch = moduleVisibility.search !== false;
 
-            const visibleSubItems = [showTitle, showLunar, showWeather];
-            let activeDividers = 0;
-            for (let i = 0; i < visibleSubItems.length - 1; i++) {
-                if (visibleSubItems[i] && visibleSubItems[i + 1]) activeDividers++;
-            }
-
             document.getElementById('clock')?.classList.toggle('hidden', !showClock);
             document.getElementById('greeting')?.classList.toggle('hidden', !showTitle);
             document.getElementById('lunar-info')?.classList.toggle('hidden', !showLunar);
@@ -633,6 +657,55 @@
             if (c3) c3.checked = showLunar;
             if (c4) c4.checked = showWeather;
             if (c5) c5.checked = showSearch;
+        }
+
+        function saveWeatherLocationConfig() {
+            localStorage.setItem('nav_weather_location', JSON.stringify(weatherLocationConfig));
+            syncCurrentUserSnapshot();
+        }
+
+        function syncWeatherLocationUI(statusOverride = '') {
+            const cb = document.getElementById('toggle-weather-custom-location');
+            const panel = document.getElementById('weather-custom-loc-panel');
+            const input = document.getElementById('weather-city-input');
+            const statusEl = document.getElementById('weather-loc-status');
+
+            const enabled = !!weatherLocationConfig.customEnabled;
+            if (cb) cb.checked = enabled;
+            if (panel) panel.classList.toggle('hidden', !enabled);
+            if (input && document.activeElement !== input) {
+                input.value = weatherLocationConfig.city || '';
+            }
+            if (statusEl) {
+                if (statusOverride) {
+                    statusEl.innerText = statusOverride;
+                } else if (enabled && weatherLocationConfig.city) {
+                    statusEl.innerText = `${t('weatherCustomStatus')}${weatherLocationConfig.city}`;
+                } else {
+                    statusEl.innerText = t('weatherAutoStatus');
+                }
+            }
+        }
+
+        function toggleCustomWeatherLocation(enabled) {
+            weatherLocationConfig.customEnabled = !!enabled;
+            saveWeatherLocationConfig();
+            syncWeatherLocationUI();
+            fetchWeather();
+        }
+
+        function applyCustomWeatherCity() {
+            const input = document.getElementById('weather-city-input');
+            const cityVal = (input?.value || '').trim();
+            if (!cityVal) {
+                syncWeatherLocationUI(t('weatherCityRequired'));
+                return;
+            }
+            weatherLocationConfig.customEnabled = true;
+            weatherLocationConfig.city = cityVal;
+            saveWeatherLocationConfig();
+            syncWeatherLocationUI();
+            fetchWeather();
         }
 
         // --- 2. 纯开关式编辑模式 ---
@@ -879,12 +952,16 @@
         function resetAppearanceSettings() {
             appearanceSettings = Object.assign({}, DEFAULT_APPEARANCE);
             moduleVisibility = Object.assign({}, DEFAULT_MODULES);
+            weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION);
             localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
+            saveWeatherLocationConfig();
             saveAppearanceSettings();
             setBaseTheme('theme-dark');
             clearCustomBg();
             applyModuleVisibility();
+            syncWeatherLocationUI();
             syncAppearanceUI(true);
+            fetchWeather();
         }
 
         // --- 5. 云端配置与分类/标签管理 ---
@@ -956,6 +1033,7 @@
             }
 
             applyModuleVisibility();
+            syncWeatherLocationUI();
             syncAppearanceUI(false);
             renderDynamicSections();
             renderSettingsSectionEditor();
@@ -978,6 +1056,7 @@
             document.getElementById('engine-menu')?.classList.add('hidden');
             panel.classList.toggle('hidden');
             if (!panel.classList.contains('hidden')) {
+                syncWeatherLocationUI();
                 renderSettingsSectionEditor();
                 renderAccountUI();
             }
@@ -1337,7 +1416,7 @@
             return (LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29;
         }
 
-        function getLunarDateInfo(dateObj) {
+        function getLunarDateInfo(dateObj, depth = 0) {
             const target = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
             const base = new Date(1900, 0, 31);
             let offset = Math.round((target.getTime() - base.getTime()) / 86400000);
@@ -1398,8 +1477,12 @@
                 "12-8": "腊八节",
                 "12-23": "小年"
             };
-            const nextDay = new Date(target.getTime() + 86400000);
-            const isEve = getLunarDateInfo(nextDay)?.month === 1 && getLunarDateInfo(nextDay)?.day === 1;
+            let isEve = false;
+            if (depth === 0) {
+                const nextDay = new Date(target.getTime() + 86400000);
+                const nextLunar = getLunarDateInfo(nextDay, 1);
+                isEve = !!(nextLunar && nextLunar.month === 1 && nextLunar.day === 1);
+            }
             const festivalZh = isEve ? "除夕" : (isLeap ? "" : (festMap[`${lunarMonth}-${lunarDay}`] || ""));
 
             return {
@@ -1483,15 +1566,50 @@
         let weatherState = { city: "Earth", temp: 26, code: 0, fetched: false };
         async function fetchWeather() {
             try {
-                const ipRes = await fetchWithTimeout('https://ipapi.co/json/', 4500);
-                if (!ipRes.ok) throw new Error();
-                const ipData = await ipRes.json();
-                const { latitude, longitude, city } = ipData;
+                let latitude = null;
+                let longitude = null;
+                let resolvedCity = "";
+
+                if (weatherLocationConfig.customEnabled && (weatherLocationConfig.city || '').trim()) {
+                    const queryCity = weatherLocationConfig.city.trim();
+                    const geoLang = currentLang === 'zh' ? 'zh' : 'en';
+                    const geoRes = await fetchWithTimeout(
+                        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(queryCity)}&count=1&language=${geoLang}&format=json`,
+                        4500
+                    );
+                    if (!geoRes.ok) throw new Error();
+                    const geoData = await geoRes.json();
+                    const first = geoData?.results?.[0];
+                    if (!first || typeof first.latitude !== 'number' || typeof first.longitude !== 'number') {
+                        syncWeatherLocationUI(t('weatherCityNotFound'));
+                        return;
+                    }
+                    latitude = first.latitude;
+                    longitude = first.longitude;
+                    resolvedCity = first.name || queryCity;
+                    syncWeatherLocationUI(`${t('weatherCustomStatus')}${resolvedCity}`);
+                } else {
+                    const ipRes = await fetchWithTimeout('https://ipapi.co/json/', 4500);
+                    if (!ipRes.ok) throw new Error();
+                    const ipData = await ipRes.json();
+                    latitude = ipData.latitude;
+                    longitude = ipData.longitude;
+                    resolvedCity = ipData.city || "Earth";
+                }
+
                 if (!latitude || !longitude) throw new Error();
-                const weatherRes = await fetchWithTimeout(`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}&current_weather=true`, 4500);
+                const weatherRes = await fetchWithTimeout(
+                    `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}&current_weather=true`,
+                    4500
+                );
                 if (!weatherRes.ok) throw new Error();
                 const weatherData = await weatherRes.json();
-                weatherState = { city: city || "Earth", temp: Math.round(weatherData.current_weather.temperature), code: weatherData.current_weather.weathercode, fetched: true };
+                weatherState = {
+                    city: resolvedCity || "Earth",
+                    temp: Math.round(weatherData.current_weather.temperature),
+                    code: weatherData.current_weather.weathercode,
+                    fetched: true
+                };
             } catch (e) {
                 weatherState.fetched = false;
             }
@@ -1507,7 +1625,7 @@
             }
             let displayCity = weatherState.city;
             if (currentLang === 'zh') {
-                const cityMap = { "Singapore": "新加坡", "Santa Clara": "圣克拉拉", "San Jose": "圣何塞", "Beijing": "北京", "Shanghai": "上海", "Shenzhen": "深圳", "Guangzhou": "广州", "Hangzhou": "杭州", "Chengdu": "成都", "Hong Kong": "香港", "Huzhou": "湖州" };
+                const cityMap = { "Singapore": "新加坡", "Santa Clara": "圣克拉拉", "San Jose": "圣何塞", "Beijing": "北京", "Shanghai": "上海", "Shenzhen": "深圳", "Guangzhou": "广州", "Hangzhou": "杭州", "Chengdu": "成都", "Hong Kong": "香港", "Huzhou": "湖州", "Tokyo": "东京" };
                 displayCity = cityMap[displayCity] || displayCity.replace(/Province|City/gi, "").trim();
             }
             const code = weatherState.code;
@@ -1962,6 +2080,7 @@
                 themeMode: localStorage.getItem('nav_theme_mode') || 'theme-dark',
                 lang: localStorage.getItem('nav_lang') || 'zh',
                 moduleVisibility: Object.assign({}, DEFAULT_MODULES, moduleVisibility),
+                weatherLocationConfig: Object.assign({}, DEFAULT_WEATHER_LOCATION, weatherLocationConfig),
                 appearanceSettings: Object.assign({}, DEFAULT_APPEARANCE, appearanceSettings),
                 updatedAt: new Date().toISOString()
             };
@@ -1977,6 +2096,10 @@
             if (snap.moduleVisibility && typeof snap.moduleVisibility === 'object') {
                 moduleVisibility = Object.assign({}, DEFAULT_MODULES, snap.moduleVisibility);
                 localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
+            }
+            if (snap.weatherLocationConfig && typeof snap.weatherLocationConfig === 'object') {
+                weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION, snap.weatherLocationConfig);
+                localStorage.setItem('nav_weather_location', JSON.stringify(weatherLocationConfig));
             }
             if (snap.appearanceSettings && typeof snap.appearanceSettings === 'object') {
                 appearanceSettings = Object.assign({}, DEFAULT_APPEARANCE, snap.appearanceSettings);
@@ -2018,6 +2141,7 @@
             applyStaticTexts();
             updateEditSwitchUI();
             applyModuleVisibility();
+            syncWeatherLocationUI();
             syncAppearanceUI(false);
             renderDynamicSections();
             renderSettingsSectionEditor();
@@ -2025,6 +2149,7 @@
             renderWeather();
             renderAccountUI();
             syncCurrentUserSnapshot();
+            fetchWeather();
         }
 
         function syncCurrentUserSnapshot() {
@@ -2266,6 +2391,7 @@
         applyStaticTexts();
         updateEditSwitchUI();
         applyModuleVisibility();
+        syncWeatherLocationUI();
         updateClockAndGreeting();
         fetchWeather();
         renderAccountUI();
