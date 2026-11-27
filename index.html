@@ -231,6 +231,21 @@
                 </div>
             </div>
 
+            
+            <!-- 2.5 独立标签页管理 -->
+            <div class="space-y-2 border-b border-slate-800 pb-3" id="standalone-settings-block">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
+                        <i class="fas fa-thumbtack"></i>
+                        <span>独立标签页</span>
+                    </span>
+                    <button type="button" onclick="openModal('add-standalone')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer transition-colors flex items-center gap-1">
+                        <i class="fas fa-plus text-[10px]"></i> 添加独立标签
+                    </button>
+                </div>
+                <div id="settings-standalone-tags-list" class="max-h-32 overflow-y-auto space-y-1.5"></div>
+            </div>
+
             <!-- 3. 语言与色彩模式 -->
             <div class="space-y-2.5 border-b border-slate-800 pb-3">
                 <div class="flex items-center justify-between gap-2">
@@ -344,6 +359,27 @@
                     </button>
                 </div>
             </form>
+        </div>
+
+        
+        <!-- 独立标签页区域（不归属于任何分类） -->
+        <div id="standalone-tabs-section" class="w-full mb-8 relative z-20" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)">
+            <div class="glass-card rounded-2xl p-4 sm:p-5 shadow-xl border border-indigo-500/15">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-xs">
+                            <i class="fas fa-thumbtack"></i>
+                        </span>
+                        <span id="standalone-tabs-title" class="text-sm font-semibold text-indigo-300">独立标签页</span>
+                        <span id="standalone-tabs-count" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800/80 text-slate-400 border border-slate-700/60">0</span>
+                    </div>
+                    <button type="button" onclick="openModal('add-standalone')" class="admin-only text-xs px-3 py-1.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30 transition-colors cursor-pointer flex items-center gap-1.5">
+                        <i class="fas fa-plus text-[10px]"></i>
+                        <span id="add-standalone-btn-text">添加独立标签</span>
+                    </button>
+                </div>
+                <div id="standalone-tabs-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 min-h-[44px]" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)"></div>
+            </div>
         </div>
 
         <!-- 自由编辑导航卡片网格 -->
@@ -531,6 +567,8 @@
             syncAppearanceUI();
             renderDynamicSections();
             renderSettingsSectionEditor();
+            renderStandaloneTabs();
+            renderSettingsStandaloneEditor();
             syncCurrentUserSnapshot();
         }
 
@@ -610,6 +648,7 @@
                 expandedDynamicSections = {};
             }
             updateEditSwitchUI();
+            renderStandaloneTabs();
         }
 
         // --- 3. 拖拽排序 ---
@@ -640,6 +679,7 @@
             if (localStorage.getItem('nav_edit_mode') !== 'true') return;
 
             let secs = cloudConfig.dynamicSections || [];
+            let updatedSections = false;
             if (dragType === 'section' && type === 'section') {
                 if (dragSecId === targetSecId) return;
                 const fromIdx = secs.findIndex(s => s.id === dragSecId);
@@ -647,24 +687,54 @@
                 if (fromIdx > -1 && toIdx > -1) {
                     const [moved] = secs.splice(fromIdx, 1);
                     secs.splice(toIdx, 0, moved);
+                    updatedSections = true;
                 }
             } else if (dragType === 'link' && type === 'link') {
                 if (dragSecId === targetSecId && dragLinkIdx === targetLinkIdx) return;
                 const fromSec = secs.find(s => s.id === dragSecId);
                 const toSec = secs.find(s => s.id === targetSecId);
-                if (fromSec && toSec) {
+                if (fromSec && toSec && Array.isArray(fromSec.links) && fromSec.links[dragLinkIdx] !== undefined) {
+                    if (!Array.isArray(toSec.links)) toSec.links = [];
                     const [movedLink] = fromSec.links.splice(dragLinkIdx, 1);
-                    toSec.links.splice(targetLinkIdx, 0, movedLink);
+                    const insertAt = targetLinkIdx !== null ? Math.max(0, Math.min(targetLinkIdx, toSec.links.length)) : toSec.links.length;
+                    toSec.links.splice(insertAt, 0, movedLink);
+                    updatedSections = true;
                 }
             } else if (dragType === 'link' && type === 'section') {
                 const fromSec = secs.find(s => s.id === dragSecId);
                 const toSec = secs.find(s => s.id === targetSecId);
-                if (fromSec && toSec && fromSec !== toSec) {
+                if (fromSec && toSec && fromSec !== toSec && Array.isArray(fromSec.links) && fromSec.links[dragLinkIdx] !== undefined) {
+                    if (!Array.isArray(toSec.links)) toSec.links = [];
                     const [movedLink] = fromSec.links.splice(dragLinkIdx, 1);
                     toSec.links.push(movedLink);
+                    updatedSections = true;
+                }
+            } else if (dragType === 'standalone' && dragStandaloneIdx !== null && standaloneTabs[dragStandaloneIdx] !== undefined) {
+                const toSec = secs.find(s => s.id === targetSecId);
+                if (toSec) {
+                    if (!Array.isArray(toSec.links)) toSec.links = [];
+                    const nextTabs = standaloneTabs.slice();
+                    const [movedStandalone] = nextTabs.splice(dragStandaloneIdx, 1);
+                    const insertAt = (type === 'link' && targetLinkIdx !== null)
+                        ? Math.max(0, Math.min(targetLinkIdx, toSec.links.length))
+                        : toSec.links.length;
+                    toSec.links.splice(insertAt, 0, movedStandalone);
+                    saveStandaloneTabs(nextTabs);
+                    saveDynamicSections(secs);
+                    dragType = null;
+                    dragSecId = null;
+                    dragLinkIdx = null;
+                    dragStandaloneIdx = null;
+                    return;
                 }
             }
-            saveDynamicSections(secs);
+            if (updatedSections) {
+                saveDynamicSections(secs);
+            }
+            dragType = null;
+            dragSecId = null;
+            dragLinkIdx = null;
+            dragStandaloneIdx = null;
         }
 
         // --- 4. 外观、布局与壁纸 ---
@@ -824,6 +894,10 @@
                                 localStorage.setItem('nav_custom_wallpaper', savedBg);
                                 document.body.classList.remove('bg-cleared');
                             }
+                        }
+                        if (Array.isArray(configData.standaloneTabs)) {
+                            standaloneTabs = configData.standaloneTabs;
+                            localStorage.setItem('nav_standalone_tabs', JSON.stringify(standaloneTabs));
                         }
                         if (Array.isArray(configData.dynamicSections)) {
                             cloudConfig.dynamicSections = configData.dynamicSections;
@@ -1465,14 +1539,18 @@
             const sel = document.getElementById('modal-section-select');
             if (!sel) return;
             const secs = cloudConfig.dynamicSections || [];
-            sel.innerHTML = secs.map(s => `<option value="${s.id}" ${s.id === targetSecId ? 'selected' : ''}>${s.title}</option>`).join('');
+            const standaloneOpt = `<option value="__standalone__" ${targetSecId === '__standalone__' ? 'selected' : ''}>📌 独立标签页（不归属分类）</option>`;
+            sel.innerHTML = standaloneOpt + secs.map(s => `<option value="${s.id}" ${s.id === targetSecId ? 'selected' : ''}>${s.title}</option>`).join('');
         }
 
         function openModal(mode, secId = null, linkIndex = null) {
             const secs = cloudConfig.dynamicSections || [];
-            if ((mode === 'add-link' || mode === 'edit-link') && secs.length === 0) {
-                alert(currentLang === 'zh' ? '当前还没有分类区域，请先添加分类！' : 'Please create a category first!');
-                mode = 'add-section';
+            if (mode === 'add-standalone') {
+                mode = 'add-link';
+                secId = '__standalone__';
+            } else if (mode === 'edit-standalone') {
+                mode = 'edit-link';
+                secId = '__standalone__';
             }
 
             modalState = {
@@ -1494,13 +1572,22 @@
                 document.getElementById('section-name-input').value = secObj ? (secObj.title || '') : '';
                 document.getElementById('section-icon-input').value = secObj ? (secObj.icon || '') : '';
             } else {
-                titleEl.innerText = mode === 'add-link' ? '添加标签' : '编辑标签';
+                const isStandaloneMode = modalState.secId === '__standalone__';
+                titleEl.innerText = mode === 'add-link'
+                    ? (isStandaloneMode ? '添加独立标签' : '添加标签')
+                    : (isStandaloneMode ? '编辑独立标签' : '编辑标签');
                 secFields.classList.add('hidden');
                 linkFields.classList.remove('hidden');
                 populateModalSectionSelect(modalState.secId);
 
-                const secObj = secs.find(s => s.id === modalState.secId);
-                const item = (mode === 'edit-link' && secObj && secObj.links) ? secObj.links[linkIndex] : null;
+                const item = mode === 'edit-link'
+                    ? (isStandaloneMode
+                        ? standaloneTabs[linkIndex]
+                        : (() => {
+                            const secObj = secs.find(s => s.id === modalState.secId);
+                            return (secObj && secObj.links) ? secObj.links[linkIndex] : null;
+                        })())
+                    : null;
 
                 document.getElementById('site-name').value = item ? (item.name || '') : '';
                 document.getElementById('site-url').value = item ? (item.url || '') : '';
@@ -1576,6 +1663,46 @@
             if (icon && !/^https?:\/\//i.test(icon)) icon = 'https://' + icon;
 
             const linkData = icon ? { name, url, icon } : { name, url };
+            const wasStandalone = modalState.secId === '__standalone__';
+            const nowStandalone = chosenSecId === '__standalone__';
+
+            if (modalState.mode === 'edit-link' && modalState.linkIndex !== null) {
+                if (wasStandalone && nowStandalone) {
+                    const nextTabs = standaloneTabs.slice();
+                    nextTabs[modalState.linkIndex] = linkData;
+                    saveStandaloneTabs(nextTabs);
+                    closeModal();
+                    return;
+                } else if (wasStandalone && !nowStandalone) {
+                    const nextTabs = standaloneTabs.slice();
+                    nextTabs.splice(modalState.linkIndex, 1);
+                    const destSec = secs.find(s => s.id === chosenSecId);
+                    if (!destSec) return;
+                    if (!Array.isArray(destSec.links)) destSec.links = [];
+                    destSec.links.push(linkData);
+                    saveStandaloneTabs(nextTabs);
+                    selectedSettingsSecId = destSec.id;
+                    saveDynamicSections(secs);
+                    closeModal();
+                    return;
+                } else if (!wasStandalone && nowStandalone) {
+                    const oldSec = secs.find(s => s.id === modalState.secId);
+                    if (oldSec && Array.isArray(oldSec.links)) oldSec.links.splice(modalState.linkIndex, 1);
+                    const nextTabs = standaloneTabs.slice();
+                    nextTabs.push(linkData);
+                    saveDynamicSections(secs);
+                    saveStandaloneTabs(nextTabs);
+                    closeModal();
+                    return;
+                }
+            } else if (nowStandalone) {
+                const nextTabs = standaloneTabs.slice();
+                nextTabs.push(linkData);
+                saveStandaloneTabs(nextTabs);
+                closeModal();
+                return;
+            }
+
             const destSec = secs.find(s => s.id === chosenSecId);
             if (!destSec) return;
             if (!Array.isArray(destSec.links)) destSec.links = [];
@@ -1627,6 +1754,7 @@
         function buildCurrentAccountSnapshot() {
             return {
                 dynamicSections: cloudConfig.dynamicSections || [],
+                standaloneTabs: standaloneTabs || [],
                 wallpaper: localStorage.getItem('nav_custom_wallpaper') || '',
                 themeMode: localStorage.getItem('nav_theme_mode') || 'theme-dark',
                 lang: localStorage.getItem('nav_lang') || 'zh',
@@ -1638,6 +1766,10 @@
 
         function applyAccountSnapshot(snap) {
             if (!snap || typeof snap !== 'object') return;
+            if (Array.isArray(snap.standaloneTabs)) {
+                standaloneTabs = snap.standaloneTabs;
+                localStorage.setItem('nav_standalone_tabs', JSON.stringify(snap.standaloneTabs));
+            }
             if (Array.isArray(snap.dynamicSections)) {
                 cloudConfig.dynamicSections = snap.dynamicSections;
                 localStorage.setItem('nav_dynamic_sections', JSON.stringify(snap.dynamicSections));
@@ -1833,6 +1965,179 @@
             }
         }
 
+        
+        // --- 独立标签页（不归属分类）状态与逻辑 ---
+        let standaloneTabs = JSON.parse(localStorage.getItem('nav_standalone_tabs') || '[]');
+        let dragStandaloneIdx = null;
+
+        function getStandaloneEmptyText() {
+            return currentLang === 'zh'
+                ? '暂无独立标签页，开启编辑模式或点击右上角「设置 → 添加独立标签」即可添加'
+                : 'No standalone tabs yet. Enable Edit Mode or click Settings → Add Standalone Tab.';
+        }
+
+        function saveStandaloneTabs(tabs) {
+            standaloneTabs = Array.isArray(tabs) ? tabs : [];
+            cloudConfig.standaloneTabs = standaloneTabs;
+            try {
+                localStorage.setItem('nav_standalone_tabs', JSON.stringify(standaloneTabs));
+            } catch (e) {}
+            updateCloudConfig('standaloneTabs', standaloneTabs);
+            renderStandaloneTabs();
+            renderSettingsStandaloneEditor();
+            syncCurrentUserSnapshot();
+        }
+
+        function handleStandaloneDragStart(e, idx) {
+            e.stopPropagation();
+            if (localStorage.getItem('nav_edit_mode') !== 'true') { e.preventDefault(); return; }
+            dragType = 'standalone';
+            dragStandaloneIdx = idx;
+            e.dataTransfer.effectAllowed = 'move';
+            const target = e.currentTarget;
+            setTimeout(() => target.classList.add('dragging'), 0);
+        }
+
+        function handleDropToStandaloneZone(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (localStorage.getItem('nav_edit_mode') !== 'true') return;
+            if (dragType === 'link' && dragSecId && dragLinkIdx !== null) {
+                const secs = (cloudConfig.dynamicSections || []).slice();
+                const fromSec = secs.find(s => s.id === dragSecId);
+                if (fromSec && Array.isArray(fromSec.links) && fromSec.links[dragLinkIdx] !== undefined) {
+                    const [movedLink] = fromSec.links.splice(dragLinkIdx, 1);
+                    const nextTabs = standaloneTabs.slice();
+                    nextTabs.push(movedLink);
+                    saveDynamicSections(secs);
+                    saveStandaloneTabs(nextTabs);
+                }
+            }
+            dragType = null;
+            dragSecId = null;
+            dragLinkIdx = null;
+            dragStandaloneIdx = null;
+        }
+
+        function handleStandaloneDrop(e, targetIdx) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (localStorage.getItem('nav_edit_mode') !== 'true') return;
+            if (dragType === 'standalone' && dragStandaloneIdx !== null && dragStandaloneIdx !== targetIdx) {
+                const list = standaloneTabs.slice();
+                const [moved] = list.splice(dragStandaloneIdx, 1);
+                list.splice(targetIdx, 0, moved);
+                saveStandaloneTabs(list);
+            } else if (dragType === 'link' && dragSecId && dragLinkIdx !== null) {
+                const secs = (cloudConfig.dynamicSections || []).slice();
+                const fromSec = secs.find(s => s.id === dragSecId);
+                if (fromSec && Array.isArray(fromSec.links) && fromSec.links[dragLinkIdx] !== undefined) {
+                    const [movedLink] = fromSec.links.splice(dragLinkIdx, 1);
+                    const nextTabs = standaloneTabs.slice();
+                    const insertAt = Math.max(0, Math.min(targetIdx, nextTabs.length));
+                    nextTabs.splice(insertAt, 0, movedLink);
+                    saveDynamicSections(secs);
+                    saveStandaloneTabs(nextTabs);
+                }
+            }
+            dragType = null;
+            dragSecId = null;
+            dragLinkIdx = null;
+            dragStandaloneIdx = null;
+        }
+
+        function deleteStandaloneTab(idx) {
+            if (!confirm(t('delConfirm'))) return;
+            const list = standaloneTabs.slice();
+            list.splice(idx, 1);
+            saveStandaloneTabs(list);
+        }
+
+        function renderStandaloneTabs() {
+            const section = document.getElementById('standalone-tabs-section');
+            const listBox = document.getElementById('standalone-tabs-list');
+            const countEl = document.getElementById('standalone-tabs-count');
+            const titleEl = document.getElementById('standalone-tabs-title');
+            const addTextEl = document.getElementById('add-standalone-btn-text');
+            if (!section || !listBox) return;
+
+            if (titleEl) titleEl.innerText = currentLang === 'zh' ? '独立标签页' : 'Standalone Tabs';
+            if (addTextEl) addTextEl.innerText = currentLang === 'zh' ? '添加独立标签' : 'Add Tab';
+            if (countEl) countEl.innerText = String(standaloneTabs.length);
+
+            const isEdit = localStorage.getItem('nav_edit_mode') === 'true';
+            if (standaloneTabs.length === 0 && !isEdit) {
+                section.classList.add('hidden');
+                listBox.innerHTML = '';
+                return;
+            }
+            section.classList.remove('hidden');
+
+            if (standaloneTabs.length === 0) {
+                listBox.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400/70 py-3">${getStandaloneEmptyText()}</div>`;
+                return;
+            }
+
+            listBox.innerHTML = standaloneTabs.map((link, idx) => {
+                const displayName = link.name || '未命名';
+                const matchedPreset = findMatchedPreset(displayName) || findMatchedPreset(link.url);
+                let displayIcon = matchedPreset
+                    ? `<div class="w-5 h-5 rounded-full bg-indigo-500/20 ${matchedPreset.color} flex items-center justify-center shrink-0 text-[10px]"><i class="${matchedPreset.iconClass}"></i></div>`
+                    : `<div class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0 text-[10px]">${displayName.charAt(0).toUpperCase()}</div>`;
+                if (link.icon && /^https?:\/\//i.test(link.icon.trim())) {
+                    displayIcon = `<img src="${link.icon.trim()}" draggable="false" onerror="this.style.display='none'" class="w-5 h-5 rounded object-contain shrink-0" alt="icon" />`;
+                } else {
+                    try {
+                        if (link.url) {
+                            displayIcon = `<img src="https://unavatar.io/duckduckgo/${new URL(link.url).hostname}" draggable="false" onerror="this.style.display='none'" class="w-5 h-5 rounded object-contain shrink-0" alt="icon" />`;
+                        }
+                    } catch (e) {}
+                }
+
+                return `
+                    <div class="group relative flex items-center justify-between p-2.5 bg-slate-500/5 border border-slate-500/15 rounded-xl hover:bg-indigo-600/15 hover:border-indigo-500/30 transition-all"
+                         draggable="true"
+                         ondragstart="handleStandaloneDragStart(event, ${idx})"
+                         ondragend="handleDragEnd(event)"
+                         ondragover="handleDragOver(event)"
+                         ondrop="handleStandaloneDrop(event, ${idx})">
+                        <div class="flex items-center w-full overflow-hidden">
+                            <i class="fas fa-grip-vertical text-slate-500 opacity-0 group-hover:opacity-60 transition-opacity mr-1.5 cursor-move admin-only text-[10px] shrink-0"></i>
+                            <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2 truncate w-full pr-10">
+                                ${displayIcon}
+                                <span class="text-xs sm:text-sm font-medium truncate">${displayName}</span>
+                            </a>
+                        </div>
+                        <div class="admin-only absolute right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                            <button type="button" onclick="openModal('edit-standalone', null, ${idx})" class="text-slate-400 hover:text-sky-400 bg-slate-500/20 px-1.5 py-0.5 rounded cursor-pointer text-[10px]" title="编辑"><i class="fas fa-pen"></i></button>
+                            <button type="button" onclick="deleteStandaloneTab(${idx})" class="text-slate-400 hover:text-red-400 bg-slate-500/20 px-1.5 py-0.5 rounded cursor-pointer text-[10px]" title="删除"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSettingsStandaloneEditor() {
+            const box = document.getElementById('settings-standalone-tags-list');
+            if (!box) return;
+            if (!standaloneTabs || standaloneTabs.length === 0) {
+                box.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center bg-slate-800/60 rounded-xl border border-slate-700/50">暂无独立标签页，点击右上角「添加独立标签」创建</div>`;
+                return;
+            }
+            box.innerHTML = standaloneTabs.map((lnk, idx) => `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-800/85 border border-slate-700/60 text-xs">
+                    <div class="min-w-0 flex-1">
+                        <div class="font-medium text-slate-200 truncate">${lnk.name}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${lnk.url}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="openModal('edit-standalone', null, ${idx})" class="px-2 py-1 rounded bg-slate-900 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑"><i class="fas fa-pen"></i></button>
+                        <button type="button" onclick="deleteStandaloneTab(${idx})" class="px-2 py-1 rounded bg-slate-900 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
         // --- 初始化 ---
         document.addEventListener('click', () => {
             document.getElementById('engine-menu').classList.add('hidden');
@@ -1846,6 +2151,8 @@
         fetchWeather();
         renderAccountUI();
         initCloudData();
+        renderStandaloneTabs();
+        renderSettingsStandaloneEditor();
     </script>
 </body>
 </html>
