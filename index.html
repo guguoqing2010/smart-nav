@@ -249,7 +249,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" onclick="openModal('add-link', getSelectedSettingsSectionId())" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium cursor-pointer transition-colors">
+                        <button type="button" onclick="openModal('add-link', getSelectedSettingsSectionId() || '__standalone__')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium cursor-pointer transition-colors">
                             <i class="fas fa-tag mr-1"></i>添加标签
                         </button>
                         <button type="button" onclick="openModal('edit-section', getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="重命名/换图标">
@@ -1750,9 +1750,10 @@
                 secId = '__standalone__';
             }
 
+            const resolvedSecId = secId || (secs[0] ? secs[0].id : (mode === 'add-link' ? '__standalone__' : null));
             modalState = {
                 mode,
-                secId: secId || (secs[0] ? secs[0].id : null),
+                secId: resolvedSecId,
                 linkIndex
             };
 
