@@ -1230,6 +1230,7 @@
                         <div class="text-[10px] text-slate-400 truncate">${lnk.url}</div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="detachLinkToStandalone('${activeSec.id}', ${idx})" class="px-1.5 py-1 rounded bg-slate-800 hover:bg-amber-600/30 text-amber-300 text-[10px] cursor-pointer" title="转为独立标签">转游离</button>
                         <button type="button" onclick="openModal('edit-link', '${activeSec.id}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑标签"><i class="fas fa-pen"></i></button>
                         <button type="button" onclick="deleteLinkByIndex('${activeSec.id}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除标签"><i class="fas fa-trash"></i></button>
                     </div>
@@ -2269,6 +2270,21 @@
             renderStandaloneTabs();
         });
 
+
+        function moveStandaloneToSection(idx, targetSecId) {
+            const secs = (cloudConfig.dynamicSections || []).slice();
+            const destSec = secs.find(s => s.id === targetSecId);
+            const nextTabs = standaloneTabs.slice();
+            if (!destSec || nextTabs[idx] === undefined) return;
+            const [moved] = nextTabs.splice(idx, 1);
+            const { x, y, ...cleanLink } = moved;
+            if (!Array.isArray(destSec.links)) destSec.links = [];
+            destSec.links.push(cleanLink);
+            selectedSettingsSecId = destSec.id;
+            saveStandaloneTabs(nextTabs);
+            saveDynamicSections(secs);
+        }
+
         function deleteStandaloneTab(idx) {
             if (!confirm(t('delConfirm'))) return;
             const list = standaloneTabs.slice();
@@ -2352,6 +2368,7 @@
                 box.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center bg-slate-800/60 rounded-xl border border-slate-700/50">暂无独立标签页，点击右上角「添加独立标签」创建</div>`;
                 return;
             }
+            const defaultTargetSecId = getSelectedSettingsSectionId();
             box.innerHTML = standaloneTabs.map((lnk, idx) => `
                 <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-800/85 border border-slate-700/60 text-xs">
                     <div class="min-w-0 flex-1">
@@ -2359,6 +2376,7 @@
                         <div class="text-[10px] text-slate-400 truncate">${lnk.url}</div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
+                        ${defaultTargetSecId ? `<button type="button" onclick="moveStandaloneToSection(${idx}, '${defaultTargetSecId}')" class="px-1.5 py-1 rounded bg-slate-900 hover:bg-emerald-600/30 text-emerald-300 text-[10px] cursor-pointer" title="归入当前分类">入分类</button>` : ''}
                         <button type="button" onclick="openModal('edit-standalone', null, ${idx})" class="px-2 py-1 rounded bg-slate-900 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑"><i class="fas fa-pen"></i></button>
                         <button type="button" onclick="deleteStandaloneTab(${idx})" class="px-2 py-1 rounded bg-slate-900 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除"><i class="fas fa-trash"></i></button>
                     </div>
