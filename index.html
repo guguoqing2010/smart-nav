@@ -402,7 +402,25 @@
         </div>
 
         <!-- 自由编辑导航卡片网格 -->
-        <div id="main-nav-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 relative z-10 items-start">
+                <!-- 主界面分离编辑快捷栏（编辑模式下可用） -->
+        <div id="detached-edit-bar" class="admin-only w-full max-w-[1840px] mb-5 px-4 py-2.5 rounded-2xl glass-card border border-indigo-500/30 flex flex-wrap items-center justify-between gap-3 relative z-[95]">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 font-semibold inline-flex items-center gap-1.5">
+                    <i class="fas fa-object-ungroup"></i> 分离编辑模式
+                </span>
+                <span class="text-slate-300 text-[11px]">可将分类中的单个标签转出为游离标签，或直接拖拽到空白处/其他分类</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openModal('add-standalone')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5">
+                    <i class="fas fa-plus text-[10px]"></i> 新增独立标签
+                </button>
+                <button type="button" onclick="toggleStandaloneFreeDragQuick()" id="quick-toggle-freedrag-btn" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/70 text-xs cursor-pointer transition-colors inline-flex items-center gap-1.5">
+                    <i class="fas fa-arrows-alt text-indigo-400 text-[11px]"></i> <span id="quick-freedrag-text">自由拖拽：开</span>
+                </button>
+            </div>
+        </div>
+
+<div id="main-nav-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 relative z-10 items-start">
             <div id="add-section-card" class="admin-only glass-card rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer hover:border-indigo-500/50 transition-all border-dashed border-2 border-slate-500/30" onclick="openModal('add-section')" style="min-height: 180px;">
                 <i class="fas fa-plus text-3xl text-slate-400 mb-2"></i>
                 <span class="text-sm font-medium text-slate-400 mt-1" data-i18n="addSectionBtn">添加分类区域</span>
@@ -786,7 +804,7 @@
             if (!activePointerDrag) return;
             const st = activePointerDrag;
             const dist = Math.hypot(e.clientX - st.startX, e.clientY - st.startY);
-            if (!st.started && dist > 6) {
+            if (!st.started && dist > 4) {
                 st.started = true;
                 suppressNextClickUntil = Date.now() + 300;
                 if (st.sourceEl) st.sourceEl.classList.add('opacity-45');
@@ -862,7 +880,27 @@
             }
 
             if (st.kind === 'category-link') {
-                // 分类里面的标签不允许拖出成为游离标签
+                const fromSec = secs.find(s => s.id === st.secId);
+                if (!fromSec || !Array.isArray(fromSec.links) || fromSec.links[st.linkIdx] === undefined) return;
+
+                if (overCard) {
+                    const destSecId = overCard.id.replace(/^section-/, '');
+                    const destSec = secs.find(s => s.id === destSecId);
+                    if (destSec && destSec.id !== fromSec.id) {
+                        if (!Array.isArray(destSec.links)) destSec.links = [];
+                        const [movedLink] = fromSec.links.splice(st.linkIdx, 1);
+                        destSec.links.push(movedLink);
+                        saveDynamicSections(secs);
+                    }
+                } else {
+                    // 拽出分类卡片外部 -> 转为游离标签并落在当前位置（随后仍可继续自由拖拽或再拽回分类）
+                    const [movedLink] = fromSec.links.splice(st.linkIdx, 1);
+                    const dropPos = clampStandaloneCoord(e.clientX - STANDALONE_PILL_W / 2, e.clientY - STANDALONE_PILL_H / 2);
+                    const nextTabs = standaloneTabs.slice();
+                    nextTabs.push(Object.assign({}, movedLink, { x: dropPos.x, y: dropPos.y }));
+                    saveDynamicSections(secs);
+                    saveStandaloneTabs(nextTabs);
+                }
                 return;
             }
 
@@ -1295,22 +1333,23 @@
                         }
 
                         linksHtml += `
-                        <div class="group relative flex items-center justify-between ${pClass} bg-slate-500/5 border border-slate-500/10 rounded-xl hover:bg-indigo-600/10 transition-all"
+                        <div class="group relative flex items-center justify-between ${pClass} bg-slate-500/5 border border-slate-500/10 rounded-xl hover:bg-indigo-600/10 transition-all select-none"
                              draggable="false"
-                             
+                             onmousedown="beginCategoryLinkDrag(event, '${sec.id}', ${idx})"
                              ondragstart="handleDragStart(event, 'link', '${sec.id}', ${idx})"
                              ondragend="handleDragEnd(event)"
                              ondragover="handleDragOver(event)"
                              ondrop="handleDrop(event, 'link', '${sec.id}', ${idx})">
                             <div class="flex items-center w-full overflow-hidden">
-                                <i class="fas fa-grip-vertical text-slate-500 opacity-0 group-hover:opacity-50 transition-opacity ${dragMrClass} cursor-move admin-only text-[10px] shrink-0"></i>
-                                <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" class="flex items-center ${spaceXClass} truncate w-full ${prClass}">
+                                <i class="fas fa-grip-vertical text-slate-500 opacity-0 group-hover:opacity-60 transition-opacity ${dragMrClass} cursor-grab admin-only text-[10px] shrink-0"></i>
+                                <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" onclick="if (Date.now() < suppressNextClickUntil || localStorage.getItem('nav_edit_mode') === 'true') event.preventDefault();" class="flex items-center ${spaceXClass} truncate w-full ${prClass}">
                                     ${displayIcon} <span class="${textSizeClass} font-medium truncate">${displayName}</span>
                                 </a>
                             </div>
-                            <div class="admin-only absolute ${btnGroupClass} flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                                <button type="button" onclick="openModal('edit-link', '${sec.id}', ${idx})" class="text-slate-400 hover:text-sky-400 bg-slate-500/20 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-pen"></i></button>
-                                <button type="button" onclick="deleteLinkByIndex('${sec.id}', ${idx})" class="text-slate-400 hover:text-red-400 bg-slate-500/20 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-trash-alt"></i></button>
+                            <div class="admin-only absolute ${btnGroupClass} flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 z-[30]">
+                                <button type="button" onclick="event.stopPropagation(); detachLinkToStandalone('${sec.id}', ${idx})" title="转出为游离标签" class="text-slate-300 hover:text-amber-300 bg-slate-800/85 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-external-link-alt"></i></button>
+                                <button type="button" onclick="event.stopPropagation(); openModal('edit-link', '${sec.id}', ${idx})" title="编辑标签" class="text-slate-300 hover:text-sky-400 bg-slate-800/85 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-pen"></i></button>
+                                <button type="button" onclick="event.stopPropagation(); deleteLinkByIndex('${sec.id}', ${idx})" title="删除标签" class="text-slate-300 hover:text-red-400 bg-slate-800/85 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-trash-alt"></i></button>
                             </div>
                         </div>`;
                     });
@@ -1340,15 +1379,15 @@
                 }
 
                 card.innerHTML = `
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold text-indigo-400 flex items-center cursor-move" onmousedown="beginSectionDrag(event, '${sec.id}')" style="cursor: grab;">
-                            <i class="fas fa-grip-vertical mr-2 text-slate-500 opacity-60 admin-only text-sm"></i>
-                            ${secIconHtml} <span>${sec.title}</span>
+                    <div class="flex justify-between items-center mb-4 relative z-[60]">
+                        <h3 class="text-lg font-semibold text-indigo-400 flex items-center select-none" style="cursor: grab;">
+                            <i class="fas fa-grip-vertical mr-2 text-slate-500 opacity-70 admin-only text-sm cursor-grab" onmousedown="beginSectionDrag(event, '${sec.id}')" title="拖拽排序分类"></i>
+                            <span onmousedown="beginSectionDrag(event, '${sec.id}')" class="inline-flex items-center">${secIconHtml} <span>${sec.title}</span></span>
                         </h3>
-                        <div class="flex gap-1.5 shrink-0 ml-2">
-                            <button type="button" onclick="openModal('add-link', '${sec.id}')" class="admin-only text-[10px] px-2 py-1 bg-indigo-600/20 text-indigo-400 border border-indigo-500/20 rounded-md hover:bg-indigo-600/40 transition-colors cursor-pointer z-[50]">${t('addCloud')}</button>
-                            <button type="button" onclick="openModal('edit-section', '${sec.id}')" title="编辑分类" class="admin-only text-[10px] px-2 py-1 bg-sky-600/20 text-sky-400 border border-sky-500/20 rounded-md hover:bg-sky-600/40 transition-colors cursor-pointer z-[50]"><i class="fas fa-pen"></i></button>
-                            <button type="button" onclick="deleteSectionById('${sec.id}')" title="删除分类" class="admin-only text-[10px] px-2 py-1 bg-red-600/20 text-red-400 border border-red-500/20 rounded-md hover:bg-red-600/40 transition-colors cursor-pointer z-[50]"><i class="fas fa-trash"></i></button>
+                        <div class="flex gap-1.5 shrink-0 ml-2 relative z-[70]">
+                            <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); openModal('add-link', '${sec.id}')" class="admin-only text-[10px] px-2 py-1 bg-indigo-600/20 text-indigo-400 border border-indigo-500/20 rounded-md hover:bg-indigo-600/40 transition-colors cursor-pointer">${t('addCloud')}</button>
+                            <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); openModal('edit-section', '${sec.id}')" title="编辑分类" aria-label="编辑分类" class="admin-only text-[10px] px-2 py-1 bg-sky-600/25 text-sky-300 border border-sky-500/30 rounded-md hover:bg-sky-600/45 transition-colors cursor-pointer inline-flex items-center gap-1"><i class="fas fa-pen"></i><span>编辑</span></button>
+                            <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); deleteSectionById('${sec.id}')" title="删除分类" aria-label="删除分类" class="admin-only text-[10px] px-2 py-1 bg-red-600/20 text-red-400 border border-red-500/20 rounded-md hover:bg-red-600/40 transition-colors cursor-pointer"><i class="fas fa-trash"></i></button>
                         </div>
                     </div>
                     <div class="grid ${gridCols}" style="min-height: 40px;" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'section', '${sec.id}')">
@@ -2142,11 +2181,35 @@
             syncCurrentUserSnapshot();
         }
 
+        function detachLinkToStandalone(secId, linkIdx, dropClientX = null, dropClientY = null) {
+            const secs = (cloudConfig.dynamicSections || []).slice();
+            const fromSec = secs.find(s => s.id === secId);
+            if (!fromSec || !Array.isArray(fromSec.links) || fromSec.links[linkIdx] === undefined) return;
+            const [movedLink] = fromSec.links.splice(linkIdx, 1);
+            const existingCount = standaloneTabs.length;
+            const targetX = typeof dropClientX === 'number' ? (dropClientX - STANDALONE_PILL_W / 2) : (32 + (existingCount % 5) * 162);
+            const targetY = typeof dropClientY === 'number' ? (dropClientY - STANDALONE_PILL_H / 2) : (180 + Math.floor(existingCount / 5) * 48);
+            const dropPos = clampStandaloneCoord(targetX, targetY);
+            const nextTabs = standaloneTabs.slice();
+            nextTabs.push(Object.assign({}, movedLink, { x: dropPos.x, y: dropPos.y }));
+            saveDynamicSections(secs);
+            saveStandaloneTabs(nextTabs);
+        }
+
+        function toggleStandaloneFreeDragQuick() {
+            const nextVal = !(standaloneBehavior.freeDrag !== false);
+            setStandaloneBehavior('freeDrag', nextVal);
+        }
+
         function syncStandaloneBehaviorUI() {
             const cFree = document.getElementById('toggle-free-drag');
             const cFixed = document.getElementById('toggle-fixed-size');
             if (cFree) cFree.checked = standaloneBehavior.freeDrag !== false;
             if (cFixed) cFixed.checked = standaloneBehavior.fixedSize !== false;
+            const quickText = document.getElementById('quick-freedrag-text');
+            if (quickText) {
+                quickText.innerText = `自由拖拽：${standaloneBehavior.freeDrag !== false ? '开' : '关'}`;
+            }
         }
 
         function clampStandaloneCoord(x, y) {
