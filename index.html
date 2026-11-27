@@ -80,6 +80,26 @@
         body:not(.is-admin) .admin-only {
             display: none !important;
         }
+
+        .free-floating-pill {
+            position: fixed;
+            z-index: 95;
+            width: 148px;
+            min-width: 148px;
+            max-width: 148px;
+            height: 36px;
+            min-height: 36px;
+            max-height: 36px;
+            resize: none;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        .free-floating-pill.free-moving {
+            z-index: 220;
+            cursor: grabbing !important;
+            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.35);
+        }
     </style>
 </head>
 <body class="theme-dark font-sans antialiased selection:bg-indigo-500 selection:text-white">
@@ -362,14 +382,17 @@
         </div>
 
         
-        <!-- 游离单个标签页（无分类外框，直接以单个标签形式存在于页面中） -->
-        <div id="standalone-tabs-section" class="w-full mb-8 relative z-20" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)">
-            <div id="standalone-tabs-list" class="flex flex-wrap items-center justify-center gap-2.5 min-h-[36px]" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)"></div>
-            <div class="admin-only mt-2.5 flex justify-center">
-                <button type="button" onclick="openModal('add-standalone')" class="text-[11px] px-3 py-1 rounded-full bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/30 border-dashed transition-colors cursor-pointer inline-flex items-center gap-1">
+        <!-- 游离单个标签页自由摆放层（固定尺寸不伸缩，支持任意坐标自由拖动与从分类拽入） -->
+        <div id="standalone-tabs-section" class="fixed inset-0 z-[90] pointer-events-none" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)">
+            <div id="standalone-tabs-list" class="relative w-full h-full" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)"></div>
+            <div id="standalone-free-toolbar" class="admin-only fixed bottom-5 left-5 z-[140] pointer-events-auto flex items-center gap-2">
+                <button type="button" onclick="openModal('add-standalone')" class="text-[11px] px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/35 shadow-lg backdrop-blur-md transition-colors cursor-pointer inline-flex items-center gap-1.5">
                     <i class="fas fa-plus text-[9px]"></i>
                     <span id="add-standalone-btn-text">添加游离标签</span>
                 </button>
+                <span id="standalone-free-hint" class="hidden sm:inline-block text-[10px] px-2.5 py-1 rounded-full bg-slate-900/80 text-slate-400 border border-slate-700/60 backdrop-blur-md">
+                    拖动标签可自由摆放，或拖入分类卡片
+                </span>
             </div>
         </div>
 
@@ -1957,37 +1980,146 @@
         }
 
         
-        // --- 独立标签页（不归属分类）状态与逻辑 ---
+        // --- 独立标签页（不归属分类，固定尺寸不伸缩，支持任意位置自由摆放） ---
+        const STANDALONE_PILL_W = 148;
+        const STANDALONE_PILL_H = 36;
         let standaloneTabs = JSON.parse(localStorage.getItem('nav_standalone_tabs') || '[]');
         let dragStandaloneIdx = null;
+        let freeMoveState = null;
 
-        function getStandaloneEmptyText() {
-            return currentLang === 'zh'
-                ? '暂无独立标签页，开启编辑模式或点击右上角「设置 → 添加独立标签」即可添加'
-                : 'No standalone tabs yet. Enable Edit Mode or click Settings → Add Standalone Tab.';
+        function clampStandaloneCoord(x, y) {
+            const vw = window.innerWidth || 1280;
+            const vh = window.innerHeight || 800;
+            const maxX = Math.max(8, vw - STANDALONE_PILL_W - 8);
+            const maxY = Math.max(8, vh - STANDALONE_PILL_H - 8);
+            const nx = Math.min(maxX, Math.max(8, Number.isFinite(x) ? x : 24));
+            const ny = Math.min(maxY, Math.max(8, Number.isFinite(y) ? y : 24));
+            return { x: Math.round(nx), y: Math.round(ny) };
         }
 
-        function saveStandaloneTabs(tabs) {
-            standaloneTabs = Array.isArray(tabs) ? tabs : [];
+        function ensureStandaloneCoords(list) {
+            return (Array.isArray(list) ? list : []).map((item, idx) => {
+                const fallbackX = 24 + (idx % 4) * 162;
+                const fallbackY = 96 + Math.floor(idx / 4) * 48;
+                const pos = clampStandaloneCoord(
+                    typeof item.x === 'number' ? item.x : fallbackX,
+                    typeof item.y === 'number' ? item.y : fallbackY
+                );
+                return Object.assign({}, item, { x: pos.x, y: pos.y });
+            });
+        }
+
+        function saveStandaloneTabs(tabs, options = {}) {
+            standaloneTabs = ensureStandaloneCoords(Array.isArray(tabs) ? tabs : []);
             cloudConfig.standaloneTabs = standaloneTabs;
             try {
                 localStorage.setItem('nav_standalone_tabs', JSON.stringify(standaloneTabs));
             } catch (e) {}
-            updateCloudConfig('standaloneTabs', standaloneTabs);
-            renderStandaloneTabs();
+            if (!options.skipCloud) {
+                updateCloudConfig('standaloneTabs', standaloneTabs);
+            }
+            if (!options.skipRender) {
+                renderStandaloneTabs();
+            }
             renderSettingsStandaloneEditor();
             syncCurrentUserSnapshot();
         }
 
-        function handleStandaloneDragStart(e, idx) {
+        function startFreeMoveStandalone(e, idx) {
+            if (localStorage.getItem('nav_edit_mode') !== 'true') return;
+            if (e.target && e.target.closest('button')) return;
+            if (e.button !== undefined && e.button !== 0) return;
+
+            e.preventDefault();
             e.stopPropagation();
-            if (localStorage.getItem('nav_edit_mode') !== 'true') { e.preventDefault(); return; }
-            dragType = 'standalone';
-            dragStandaloneIdx = idx;
-            e.dataTransfer.effectAllowed = 'move';
-            const target = e.currentTarget;
-            setTimeout(() => target.classList.add('dragging'), 0);
+
+            const item = standaloneTabs[idx];
+            if (!item) return;
+
+            const pillEl = e.currentTarget;
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const basePos = clampStandaloneCoord(item.x, item.y);
+
+            freeMoveState = {
+                idx,
+                startX,
+                startY,
+                baseX: basePos.x,
+                baseY: basePos.y,
+                curX: basePos.x,
+                curY: basePos.y,
+                moved: false,
+                pillEl
+            };
+
+            pillEl.classList.add('free-moving');
+            document.body.style.userSelect = 'none';
         }
+
+        document.addEventListener('mousemove', (e) => {
+            if (!freeMoveState) return;
+            const dx = e.clientX - freeMoveState.startX;
+            const dy = e.clientY - freeMoveState.startY;
+            if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+                freeMoveState.moved = true;
+            }
+            const clamped = clampStandaloneCoord(freeMoveState.baseX + dx, freeMoveState.baseY + dy);
+            freeMoveState.curX = clamped.x;
+            freeMoveState.curY = clamped.y;
+            if (freeMoveState.pillEl) {
+                freeMoveState.pillEl.style.left = `${clamped.x}px`;
+                freeMoveState.pillEl.style.top = `${clamped.y}px`;
+            }
+        });
+
+        document.addEventListener('mouseup', (e) => {
+            if (!freeMoveState) return;
+            const st = freeMoveState;
+            freeMoveState = null;
+            document.body.style.userSelect = '';
+            if (st.pillEl) {
+                st.pillEl.classList.remove('free-moving');
+            }
+
+            if (!st.moved) return;
+
+            // 若拖放到某个分类卡片上，则归入该分类
+            const cards = document.querySelectorAll('.dynamic-section-card');
+            for (const card of cards) {
+                const rect = card.getBoundingClientRect();
+                if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+                    const targetSecId = card.id.replace(/^section-/, '');
+                    const secs = (cloudConfig.dynamicSections || []).slice();
+                    const destSec = secs.find(s => s.id === targetSecId);
+                    if (destSec) {
+                        if (!Array.isArray(destSec.links)) destSec.links = [];
+                        const nextTabs = standaloneTabs.slice();
+                        const [movedTab] = nextTabs.splice(st.idx, 1);
+                        if (movedTab) {
+                            const { x, y, ...cleanLink } = movedTab;
+                            destSec.links.push(cleanLink);
+                            saveDynamicSections(secs);
+                            saveStandaloneTabs(nextTabs);
+                            return;
+                        }
+                    }
+                }
+            }
+
+            const nextTabs = standaloneTabs.slice();
+            if (nextTabs[st.idx]) {
+                nextTabs[st.idx] = Object.assign({}, nextTabs[st.idx], { x: st.curX, y: st.curY });
+                saveStandaloneTabs(nextTabs, { skipRender: true });
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (!standaloneTabs || standaloneTabs.length === 0) return;
+            const adjusted = ensureStandaloneCoords(standaloneTabs);
+            standaloneTabs = adjusted;
+            renderStandaloneTabs();
+        });
 
         function handleDropToStandaloneZone(e) {
             e.preventDefault();
@@ -1998,8 +2130,12 @@
                 const fromSec = secs.find(s => s.id === dragSecId);
                 if (fromSec && Array.isArray(fromSec.links) && fromSec.links[dragLinkIdx] !== undefined) {
                     const [movedLink] = fromSec.links.splice(dragLinkIdx, 1);
+                    const dropPos = clampStandaloneCoord(
+                        (e.clientX || 120) - STANDALONE_PILL_W / 2,
+                        (e.clientY || 120) - STANDALONE_PILL_H / 2
+                    );
                     const nextTabs = standaloneTabs.slice();
-                    nextTabs.push(movedLink);
+                    nextTabs.push(Object.assign({}, movedLink, { x: dropPos.x, y: dropPos.y }));
                     saveDynamicSections(secs);
                     saveStandaloneTabs(nextTabs);
                 }
@@ -2011,30 +2147,7 @@
         }
 
         function handleStandaloneDrop(e, targetIdx) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (localStorage.getItem('nav_edit_mode') !== 'true') return;
-            if (dragType === 'standalone' && dragStandaloneIdx !== null && dragStandaloneIdx !== targetIdx) {
-                const list = standaloneTabs.slice();
-                const [moved] = list.splice(dragStandaloneIdx, 1);
-                list.splice(targetIdx, 0, moved);
-                saveStandaloneTabs(list);
-            } else if (dragType === 'link' && dragSecId && dragLinkIdx !== null) {
-                const secs = (cloudConfig.dynamicSections || []).slice();
-                const fromSec = secs.find(s => s.id === dragSecId);
-                if (fromSec && Array.isArray(fromSec.links) && fromSec.links[dragLinkIdx] !== undefined) {
-                    const [movedLink] = fromSec.links.splice(dragLinkIdx, 1);
-                    const nextTabs = standaloneTabs.slice();
-                    const insertAt = Math.max(0, Math.min(targetIdx, nextTabs.length));
-                    nextTabs.splice(insertAt, 0, movedLink);
-                    saveDynamicSections(secs);
-                    saveStandaloneTabs(nextTabs);
-                }
-            }
-            dragType = null;
-            dragSecId = null;
-            dragLinkIdx = null;
-            dragStandaloneIdx = null;
+            handleDropToStandaloneZone(e);
         }
 
         function deleteStandaloneTab(idx) {
@@ -2048,11 +2161,22 @@
             const section = document.getElementById('standalone-tabs-section');
             const listBox = document.getElementById('standalone-tabs-list');
             const addTextEl = document.getElementById('add-standalone-btn-text');
+            const hintEl = document.getElementById('standalone-free-hint');
             if (!section || !listBox) return;
 
+            standaloneTabs = ensureStandaloneCoords(standaloneTabs);
+
             if (addTextEl) addTextEl.innerText = currentLang === 'zh' ? '添加游离标签' : 'Add Tab';
+            if (hintEl) {
+                hintEl.innerText = currentLang === 'zh'
+                    ? '拖动标签可自由摆放，或拖入分类卡片'
+                    : 'Drag pills freely anywhere, or drop into a category';
+            }
 
             const isEdit = localStorage.getItem('nav_edit_mode') === 'true';
+            section.style.pointerEvents = isEdit ? 'auto' : 'none';
+            listBox.style.pointerEvents = isEdit ? 'auto' : 'none';
+
             if (standaloneTabs.length === 0 && !isEdit) {
                 section.classList.add('hidden');
                 listBox.innerHTML = '';
@@ -2061,7 +2185,7 @@
             section.classList.remove('hidden');
 
             if (standaloneTabs.length === 0) {
-                listBox.innerHTML = `<div class="px-3.5 py-1.5 rounded-full border border-dashed border-indigo-400/35 text-[11px] text-slate-400/80">${currentLang === 'zh' ? '可将分类中的单个标签拖到这里变成游离标签' : 'Drag any tag from a category here to detach it'}</div>`;
+                listBox.innerHTML = '';
                 return;
             }
 
@@ -2081,21 +2205,22 @@
                     } catch (e) {}
                 }
 
+                const pos = clampStandaloneCoord(link.x, link.y);
+                const interactiveClass = isEdit ? 'pointer-events-auto cursor-grab' : 'pointer-events-auto cursor-pointer';
+
                 return `
-                    <div class="group glass-card inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-indigo-400/20 hover:border-indigo-400/60 hover:bg-indigo-600/15 transition-all shrink-0"
-                         draggable="true"
-                         ondragstart="handleStandaloneDragStart(event, ${idx})"
-                         ondragend="handleDragEnd(event)"
+                    <div class="group glass-card free-floating-pill inline-flex items-center justify-between gap-1 px-2.5 rounded-full border border-indigo-400/25 hover:border-indigo-400/65 hover:bg-indigo-600/15 transition-colors ${interactiveClass}"
+                         style="left: ${pos.x}px; top: ${pos.y}px; width: 148px; height: 36px; resize: none;"
+                         onmousedown="startFreeMoveStandalone(event, ${idx})"
                          ondragover="handleDragOver(event)"
                          ondrop="handleStandaloneDrop(event, ${idx})">
-                        <i class="fas fa-grip-vertical text-slate-400 opacity-0 group-hover:opacity-70 transition-opacity cursor-move admin-only text-[9px]"></i>
-                        <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5">
+                        <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 min-w-0 flex-1" onclick="if (localStorage.getItem('nav_edit_mode') === 'true') event.preventDefault();">
                             ${displayIcon}
-                            <span class="text-xs font-medium whitespace-nowrap">${displayName}</span>
+                            <span class="text-xs font-medium truncate">${displayName}</span>
                         </a>
-                        <span class="admin-only inline-flex items-center gap-1 ml-0.5">
-                            <button type="button" onclick="openModal('edit-standalone', null, ${idx})" class="text-slate-400 hover:text-sky-400 cursor-pointer text-[10px]" title="编辑"><i class="fas fa-pen"></i></button>
-                            <button type="button" onclick="deleteStandaloneTab(${idx})" class="text-slate-400 hover:text-red-400 cursor-pointer text-[10px]" title="删除"><i class="fas fa-times"></i></button>
+                        <span class="admin-only inline-flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="event.stopPropagation(); openModal('edit-standalone', null, ${idx})" class="text-slate-400 hover:text-sky-400 cursor-pointer text-[10px]" title="编辑"><i class="fas fa-pen"></i></button>
+                            <button type="button" onclick="event.stopPropagation(); deleteStandaloneTab(${idx})" class="text-slate-400 hover:text-red-400 cursor-pointer text-[10px]" title="删除"><i class="fas fa-times"></i></button>
                         </span>
                     </div>
                 `;
