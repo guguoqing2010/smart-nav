@@ -995,11 +995,40 @@
         function findMatchedPreset(text) {
             const q = (text || '').trim().toLowerCase();
             if (!q) return null;
-            return QUICK_SITE_PRESETS.find(item =>
-                item.name.toLowerCase() === q ||
-                item.name.toLowerCase().includes(q) ||
-                item.aliases.some(a => a.toLowerCase() === q || q.includes(a.toLowerCase()))
-            ) || null;
+            return QUICK_SITE_PRESETS.find(item => {
+                const host = (() => {
+                    try { return new URL(item.url).hostname.replace(/^www\./, '').toLowerCase(); }
+                    catch (e) { return ''; }
+                })();
+                return (
+                    item.name.toLowerCase() === q ||
+                    item.name.toLowerCase().includes(q) ||
+                    q.includes(item.name.toLowerCase()) ||
+                    (host && (q.includes(host) || host.includes(q))) ||
+                    item.aliases.some(a => a.toLowerCase() === q || q.includes(a.toLowerCase()) || a.toLowerCase().includes(q))
+                );
+            }) || null;
+        }
+
+        function autoMatchTabIconAndUrl(nameVal, urlVal) {
+            const matched = findMatchedPreset(nameVal) || findMatchedPreset(urlVal);
+            let normalizedUrl = (urlVal || '').trim();
+            if (matched && !normalizedUrl) {
+                normalizedUrl = matched.url;
+            }
+            if (normalizedUrl && !/^https?:\/\//i.test(normalizedUrl)) {
+                normalizedUrl = 'https://' + normalizedUrl;
+            }
+            let iconUrl = '';
+            if (matched && matched.iconUrl) {
+                iconUrl = matched.iconUrl;
+            } else if (normalizedUrl) {
+                try {
+                    const host = new URL(normalizedUrl).hostname;
+                    iconUrl = `https://unavatar.io/duckduckgo/${host}`;
+                } catch (e) {}
+            }
+            return { matched, normalizedUrl, iconUrl };
         }
 
         function renderQuickSitePresets() {
@@ -1030,9 +1059,13 @@
 
         function autoMatchSiteByName(val) {
             const urlInput = document.getElementById('site-url');
-            const matched = findMatchedPreset(val);
+            const iconInput = document.getElementById('site-icon-url');
+            const { matched, normalizedUrl, iconUrl } = autoMatchTabIconAndUrl(val, urlInput ? urlInput.value : '');
             if (matched && urlInput && !urlInput.value.trim()) {
-                urlInput.value = matched.url;
+                urlInput.value = normalizedUrl || matched.url;
+            }
+            if (iconUrl && iconInput && !iconInput.value.trim()) {
+                iconInput.value = iconUrl;
             }
             updateMatchedIconPreview();
             renderQuickSitePresets();
@@ -1136,6 +1169,10 @@
             let icon = iconEnabled ? (document.getElementById('site-icon-url')?.value || '').trim() : '';
             if(!name || !url) return alert(currentLang === 'zh' ? '请完整填写名称和网址！' : 'Please fill in both name and URL!');
             if(!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            if (iconEnabled && !icon) {
+                const autoRes = autoMatchTabIconAndUrl(name, url);
+                if (autoRes.iconUrl) icon = autoRes.iconUrl;
+            }
             if(icon && !/^https?:\/\//i.test(icon)) icon = 'https://' + icon;
 
             const linkData = icon ? { name, url, icon } : { name, url };
