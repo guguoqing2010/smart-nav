@@ -398,12 +398,7 @@
         <!-- 游离单个标签页自由摆放层（固定尺寸不伸缩，支持任意坐标自由拖动与从分类拽入） -->
         <div id="standalone-tabs-section" class="fixed inset-0 z-[90] pointer-events-none" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)">
             <div id="standalone-tabs-list" class="relative w-full h-full" ondragover="handleDragOver(event)" ondrop="handleDropToStandaloneZone(event)"></div>
-            <div id="standalone-free-toolbar" class="admin-only fixed bottom-5 left-5 z-[140] pointer-events-auto flex items-center gap-2">
-                <button type="button" onclick="openModal('add-standalone')" class="text-[11px] px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/35 shadow-lg backdrop-blur-md transition-colors cursor-pointer inline-flex items-center gap-1.5">
-                    <i class="fas fa-plus text-[9px]"></i>
-                    <span id="add-standalone-btn-text">添加游离标签</span>
-                </button>
-            </div>
+
         </div>
 
         <!-- 自由编辑导航卡片网格 -->
@@ -867,27 +862,7 @@
             }
 
             if (st.kind === 'category-link') {
-                const fromSec = secs.find(s => s.id === st.secId);
-                if (!fromSec || !Array.isArray(fromSec.links) || fromSec.links[st.linkIdx] === undefined) return;
-
-                if (overCard) {
-                    const destSecId = overCard.id.replace(/^section-/, '');
-                    const destSec = secs.find(s => s.id === destSecId);
-                    if (destSec && destSec.id !== fromSec.id) {
-                        if (!Array.isArray(destSec.links)) destSec.links = [];
-                        const [movedLink] = fromSec.links.splice(st.linkIdx, 1);
-                        destSec.links.push(movedLink);
-                        saveDynamicSections(secs);
-                    }
-                } else {
-                    // 拽出分类卡片外部 -> 转为游离标签并落在当前位置（随后仍可继续自由拖拽或再拽回分类）
-                    const [movedLink] = fromSec.links.splice(st.linkIdx, 1);
-                    const dropPos = clampStandaloneCoord(e.clientX - STANDALONE_PILL_W / 2, e.clientY - STANDALONE_PILL_H / 2);
-                    const nextTabs = standaloneTabs.slice();
-                    nextTabs.push(Object.assign({}, movedLink, { x: dropPos.x, y: dropPos.y }));
-                    saveDynamicSections(secs);
-                    saveStandaloneTabs(nextTabs);
-                }
+                // 分类里面的标签不允许拖出成为游离标签
                 return;
             }
 
@@ -1322,7 +1297,7 @@
                         linksHtml += `
                         <div class="group relative flex items-center justify-between ${pClass} bg-slate-500/5 border border-slate-500/10 rounded-xl hover:bg-indigo-600/10 transition-all"
                              draggable="false"
-                             onmousedown="beginCategoryLinkDrag(event, '${sec.id}', ${idx})"
+                             
                              ondragstart="handleDragStart(event, 'link', '${sec.id}', ${idx})"
                              ondragend="handleDragEnd(event)"
                              ondragover="handleDragOver(event)"
