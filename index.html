@@ -1,13 +1,4 @@
-import os, re
-
-src = None
-if os.path.exists("index.html"):
-    with open("index.html", "r", encoding="utf-8") as f:
-        src = f.read()
-
-if not src:
-    # 兜底从上下文附件中提取 HTML 源码
-    src = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -1857,30 +1848,4 @@ if not src:
         initCloudData();
     </script>
 </body>
-</html>"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(src)
-
-# 静态完整性校验
-checks = [
-    "id=\"theme-panel\"",
-    "id=\"account-settings-block\"",
-    "id=\"toggle-module-clock\"",
-    "id=\"toggle-module-title\"",
-    "id=\"toggle-module-weather\"",
-    "id=\"toggle-module-search\"",
-    "id=\"edit-mode-toggle\"",
-    "function submitAccountAuth()",
-    "function logoutAccount()",
-    "function syncAccountConfigNow()",
-    "function exportAccountBackup()",
-    "function setModuleVisibility(",
-    "function toggleEditMode()",
-]
-missing = [c for c in checks if c not in src]
-assert not missing, f"Missing elements: {missing}"
-assert src.count("<script>") == src.count("</script>"), "Mismatched script tags"
-assert src.count("<div") == src.count("</div>"), "Mismatched div tags"
-
-print("Verified index.html successfully. Size:", len(src.encode("utf-8")), "bytes")
+</html>
