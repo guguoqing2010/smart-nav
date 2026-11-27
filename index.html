@@ -770,18 +770,25 @@
 
         // --- 4. 100% 自由分类与链接管理 ---
         function saveDynamicSections(sections) {
-            localStorage.setItem('nav_dynamic_sections', JSON.stringify(sections));
-            updateCloudConfig('dynamicSections', sections);
+            const safeSecs = Array.isArray(sections) ? sections : [];
+            cloudConfig.dynamicSections = safeSecs;
+            try {
+                localStorage.setItem('nav_dynamic_sections', JSON.stringify(safeSecs));
+            } catch (e) {}
+            updateCloudConfig('dynamicSections', safeSecs);
             syncAppearanceUI();
             renderDynamicSections();
         }
 
         function addCustomSection() {
-            const title = prompt(t('promptSectionName'));
-            if (!title || title.trim() === '') return;
-            let secs = cloudConfig.dynamicSections || [];
-            const iconVal = prompt(t('iconPrompt'), '');
-            secs.push({ id: Date.now().toString(), title: title.trim(), icon: iconVal ? iconVal.trim() : '', links: [] });
+            const rawTitle = prompt(t('promptSectionName'), currentLang === 'zh' ? '新分类' : 'New Category');
+            if (rawTitle === null) return;
+            const title = rawTitle.trim() || (currentLang === 'zh' ? '新分类' : 'New Category');
+            let secs = Array.isArray(cloudConfig.dynamicSections) ? cloudConfig.dynamicSections.slice() : [];
+            const rawIcon = prompt(t('iconPrompt'), '');
+            const iconVal = rawIcon ? rawIcon.trim() : '';
+            secs.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, title, icon: iconVal, links: [] });
+            cloudConfig.dynamicSections = secs;
             saveDynamicSections(secs);
         }
 
@@ -1086,7 +1093,7 @@
                 const urlVal = document.getElementById('site-url')?.value || '';
                 autoMatchSiteByName(nameVal || urlVal);
             }
-            renderTabMatchChart(nameValOrCurrent());
+            renderTabMatchChart();
         }
 
         function nameValOrCurrent() {
