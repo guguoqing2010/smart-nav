@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
     <script src="https://cdn.tailwindcss.com"></script>
+        <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
@@ -139,6 +140,10 @@
                         <input type="checkbox" id="toggle-module-weather" checked onchange="setModuleVisibility('weather', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
                     <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
+                        <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-calendar-alt text-amber-400"></i>农历</span>
+                        <input type="checkbox" id="toggle-module-lunar" checked onchange="setModuleVisibility('lunar', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
+                    </label>
+                    <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
                         <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-search text-sky-400"></i>搜索</span>
                         <input type="checkbox" id="toggle-module-search" checked onchange="setModuleVisibility('search', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
                     </label>
@@ -230,41 +235,18 @@
                 </div>
             </div>
 
-            <!-- 2. 标签管理工作台（1.1 分类-标签-配图标 / 1.2 快速建标签-配图标 / 1.3 全局与单标签缩放） -->
-            <div class="space-y-3 border-b border-slate-800 pb-3" id="tag-management-workbench">
+            <!-- 2. 分类与标签详细编辑工作台 -->
+            <div class="space-y-3 border-b border-slate-800 pb-3">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
-                        <i class="fas fa-tags"></i>
-                        <span>1. 标签管理</span>
+                        <i class="fas fa-folder-plus"></i>
+                        <span>分类与标签编辑工作台</span>
                     </span>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="openModal('add-section')" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-medium cursor-pointer transition-colors flex items-center gap-1">
-                            <i class="fas fa-folder-plus text-[9px]"></i> 添加分类
-                        </button>
-                        <button type="button" onclick="openModal('add-link', getSelectedSettingsSectionId())" class="px-2 py-1 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white text-[10px] font-medium cursor-pointer transition-colors flex items-center gap-1">
-                            <i class="fas fa-tag text-[9px]"></i> 添加标签
-                        </button>
-                    </div>
+                    <button type="button" onclick="openModal('add-section')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer transition-colors flex items-center gap-1">
+                        <i class="fas fa-plus text-[10px]"></i> 添加分类区域
+                    </button>
                 </div>
 
-                <!-- 1.3 全局尺寸缩放控制（对所有分类与标签调大调小） -->
-                <div class="p-2.5 rounded-xl bg-slate-800/85 border border-slate-700/70 space-y-2">
-                    <div class="flex items-center justify-between text-[11px]">
-                        <span class="font-semibold text-slate-200 flex items-center gap-1.5">
-                            <i class="fas fa-expand-arrows-alt text-indigo-400"></i>
-                            <span>全局缩放（所有分类与标签）</span>
-                        </span>
-                        <span id="global-tag-scale-val" class="text-indigo-300 font-bold">100%</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="stepGlobalTagScale(-10)" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer border border-slate-700/70" title="整体缩小">-</button>
-                        <input type="range" id="global-tag-scale-slider" min="80" max="135" step="5" value="100" oninput="setGlobalTagScale(this.value)" class="flex-1 accent-indigo-500 cursor-pointer">
-                        <button type="button" onclick="stepGlobalTagScale(10)" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer border border-slate-700/70" title="整体放大">+</button>
-                        <button type="button" onclick="setGlobalTagScale(100)" class="px-2 h-7 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-400 hover:text-amber-300 text-[10px] cursor-pointer border border-slate-700/70" title="重置为100%">100%</button>
-                    </div>
-                </div>
-
-                <!-- 1.1 & 1.2 分类内标签管理与单个标签调大调小 -->
                 <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <label for="settings-section-select" class="text-[11px] text-slate-400 shrink-0">当前分类</label>
@@ -273,9 +255,9 @@
 
                     <div class="flex flex-wrap items-center gap-1.5">
                         <button type="button" onclick="openModal('add-link', getSelectedSettingsSectionId())" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium cursor-pointer transition-colors">
-                            <i class="fas fa-tag mr-1"></i>添加标签 + 配图标
+                            <i class="fas fa-tag mr-1"></i>添加标签
                         </button>
-                        <button type="button" onclick="openModal('edit-section', getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="编辑分类名称/图标">
+                        <button type="button" onclick="openModal('edit-section', getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="重命名/换图标">
                             <i class="fas fa-pen"></i>
                         </button>
                         <button type="button" onclick="deleteSectionById(getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/30 text-[11px] cursor-pointer transition-colors" title="删除当前分类">
@@ -283,12 +265,12 @@
                         </button>
                     </div>
 
-                    <div id="settings-section-tags-list" class="max-h-44 overflow-y-auto space-y-1.5 pt-1"></div>
+                    <div id="settings-section-tags-list" class="max-h-36 overflow-y-auto space-y-1.5 pt-1"></div>
                 </div>
             </div>
 
             
-            <!-- 2.5 独立标签页管理（支持单个游离标签调大调小） -->
+            <!-- 2.5 独立标签页管理 -->
             <div class="space-y-2 border-b border-slate-800 pb-3" id="standalone-settings-block">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
@@ -299,7 +281,7 @@
                         <i class="fas fa-plus text-[10px]"></i> 添加独立标签
                     </button>
                 </div>
-                <div id="settings-standalone-tags-list" class="max-h-36 overflow-y-auto space-y-1.5"></div>
+                <div id="settings-standalone-tags-list" class="max-h-32 overflow-y-auto space-y-1.5"></div>
             </div>
 
             <!-- 3. 语言与色彩模式 -->
@@ -390,6 +372,8 @@
                 <span id="weather-info" class="flex items-center gap-1.5 text-emerald-400">
                     <i class="fas fa-spinner fa-spin text-xs"></i> <span data-i18n="weatherLoading">正在定位测算天气...</span>
                 </span>
+                <span id="lunar-divider" class="opacity-30">|</span>
+                <span id="lunar-info" class="flex items-center gap-1.5 text-amber-300/90"></span>
             </div>
         </div>
 
@@ -468,18 +452,7 @@
                     <input type="text" id="section-name-input" placeholder="例如：常用工具、AI 效率、学习资料" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
                 </div>
                 <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label class="text-xs text-slate-400 font-medium">分类图标 / Emoji (选填)</label>
-                        <span class="text-[10px] text-indigo-400">点选快捷图标</span>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 mb-2">
-                        <button type="button" onclick="applySectionIconPreset('🚀')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer">🚀</button>
-                        <button type="button" onclick="applySectionIconPreset('🤖')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer">🤖</button>
-                        <button type="button" onclick="applySectionIconPreset('🛠️')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer">🛠️</button>
-                        <button type="button" onclick="applySectionIconPreset('📚')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer">📚</button>
-                        <button type="button" onclick="applySectionIconPreset('fas fa-code')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-indigo-300 cursor-pointer"><i class="fas fa-code"></i></button>
-                        <button type="button" onclick="applySectionIconPreset('fas fa-layer-group')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 cursor-pointer"><i class="fas fa-layer-group"></i></button>
-                    </div>
+                    <label class="text-xs text-slate-400 block mb-1.5 font-medium">分类图标 / Emoji (选填)</label>
                     <input type="text" id="section-icon-input" placeholder="例如：🚀 或 fas fa-rocket" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
                 </div>
             </div>
@@ -512,27 +485,6 @@
                         <span id="matched-icon-preview" class="inline-flex items-center gap-1 text-[11px] text-slate-400"></span>
                     </div>
                     <input type="text" id="site-url" oninput="handleSiteUrlInput(this.value)" placeholder="www.baidu.com" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition-all">
-                </div>
-
-                <!-- 单个标签尺寸缩放设置 -->
-                <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-indigo-300 flex items-center gap-1.5">
-                            <i class="fas fa-text-height text-[11px]"></i>
-                            <span>单个标签大小缩放</span>
-                        </span>
-                        <span id="modal-tag-scale-label" class="text-[11px] font-semibold text-amber-300">跟随全局</span>
-                    </div>
-                    <div class="grid grid-cols-4 gap-1.5" id="modal-tag-scale-presets">
-                        <button type="button" data-scale-mode="inherit" onclick="setModalTagScale(null)" class="modal-scale-btn py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-medium cursor-pointer">跟随全局</button>
-                        <button type="button" data-scale-mode="0.85" onclick="setModalTagScale(0.85)" class="modal-scale-btn py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer">偏小 85%</button>
-                        <button type="button" data-scale-mode="1" onclick="setModalTagScale(1)" class="modal-scale-btn py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer">标准 100%</button>
-                        <button type="button" data-scale-mode="1.25" onclick="setModalTagScale(1.25)" class="modal-scale-btn py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer">放大 125%</button>
-                    </div>
-                    <div class="flex items-center gap-2 pt-1">
-                        <span class="text-[10px] text-slate-400 shrink-0">微调倍率:</span>
-                        <input type="range" id="modal-tag-scale-slider" min="75" max="150" step="5" value="100" oninput="setModalTagScale(Number(this.value) / 100)" class="flex-1 accent-indigo-500 cursor-pointer">
-                    </div>
                 </div>
 
                 <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-2">
@@ -569,14 +521,41 @@
     </div>
 
     <script>
-        // --- 0. 全局状态 ---
+        // --- 0. 全局状态与安全工具 ---
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        function sanitizeUrl(rawUrl, fallback = '#') {
+            const val = String(rawUrl ?? '').trim();
+            if (!val) return fallback;
+            try {
+                const parsed = new URL(val, window.location.origin);
+                if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                    return parsed.href;
+                }
+            } catch (e) {}
+            return fallback;
+        }
+
+        async function hashPassword(plain) {
+            const data = new TextEncoder().encode(String(plain));
+            const digest = await crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
         let currentLang = localStorage.getItem('nav_lang') || 'zh';
         let expandedDynamicSections = {};
         let currentEngineKey = 'google';
-        let cloudConfig = { wallpaper: "", dynamicSections: [], globalTagScale: 100 };
+        let cloudConfig = { wallpaper: "", dynamicSections: [] };
 
         // 弹窗状态：mode = 'add-section' | 'edit-section' | 'add-link' | 'edit-link'
-        let modalState = { mode: 'add-link', secId: null, linkIndex: null, scaleOverride: null };
+        let modalState = { mode: 'add-link', secId: null, linkIndex: null };
         let selectedSettingsSecId = null;
 
         let dragType = null;
@@ -587,128 +566,10 @@
             clock: true,
             title: true,
             weather: true,
+            lunar: true,
             search: true
         };
         let moduleVisibility = Object.assign({}, DEFAULT_MODULES, JSON.parse(localStorage.getItem('nav_module_visibility') || '{}'));
-
-        function getGlobalTagScalePct() {
-            const v = Number(localStorage.getItem('nav_global_tag_scale') || cloudConfig.globalTagScale || 100);
-            return Number.isFinite(v) ? Math.max(80, Math.min(135, v)) : 100;
-        }
-
-        function applyGlobalTagScaleToDom() {
-            const pct = getGlobalTagScalePct();
-            const ratio = pct / 100;
-            const slider = document.getElementById('global-tag-scale-slider');
-            const valEl = document.getElementById('global-tag-scale-val');
-            if (slider) slider.value = pct;
-            if (valEl) valEl.innerText = `${pct}%`;
-
-            document.querySelectorAll('.dynamic-section-card').forEach(card => {
-                const titleEl = card.querySelector('h3');
-                if (titleEl) {
-                    titleEl.style.fontSize = `${(1.125 * ratio).toFixed(3)}rem`;
-                }
-                card.querySelectorAll('.category-tag-item').forEach(item => {
-                    const indiv = Number(item.getAttribute('data-indiv-scale'));
-                    const effectiveRatio = Number.isFinite(indiv) && indiv > 0 ? indiv : ratio;
-                    const labelEl = item.querySelector('.tag-label-text');
-                    if (labelEl) {
-                        labelEl.style.fontSize = `${(0.875 * effectiveRatio).toFixed(3)}rem`;
-                    }
-                    const padY = Math.max(6, Math.round(12 * effectiveRatio));
-                    const padX = Math.max(8, Math.round(12 * effectiveRatio));
-                    item.style.paddingTop = `${padY}px`;
-                    item.style.paddingBottom = `${padY}px`;
-                    item.style.paddingLeft = `${padX}px`;
-                    item.style.paddingRight = `${padX}px`;
-                });
-            });
-        }
-
-        function setGlobalTagScale(pct) {
-            const val = Math.max(80, Math.min(135, Number(pct) || 100));
-            localStorage.setItem('nav_global_tag_scale', String(val));
-            cloudConfig.globalTagScale = val;
-            updateCloudConfig('globalTagScale', val);
-            applyGlobalTagScaleToDom();
-            renderStandaloneTabs();
-            syncCurrentUserSnapshot();
-        }
-
-        function stepGlobalTagScale(delta) {
-            setGlobalTagScale(getGlobalTagScalePct() + Number(delta || 0));
-        }
-
-        function adjustSingleTagScale(secId, linkIdx, delta) {
-            const secs = (cloudConfig.dynamicSections || []).slice();
-            const sec = secs.find(s => s.id === secId);
-            if (!sec || !Array.isArray(sec.links) || !sec.links[linkIdx]) return;
-            const globalRatio = getGlobalTagScalePct() / 100;
-            const currentRatio = typeof sec.links[linkIdx].scale === 'number' ? sec.links[linkIdx].scale : globalRatio;
-            const nextRatio = Math.max(0.75, Math.min(1.5, Number((currentRatio + delta).toFixed(2))));
-            sec.links[linkIdx] = Object.assign({}, sec.links[linkIdx], { scale: nextRatio });
-            saveDynamicSections(secs);
-        }
-
-        function resetSingleTagScale(secId, linkIdx) {
-            const secs = (cloudConfig.dynamicSections || []).slice();
-            const sec = secs.find(s => s.id === secId);
-            if (!sec || !Array.isArray(sec.links) || !sec.links[linkIdx]) return;
-            const { scale, ...rest } = sec.links[linkIdx];
-            sec.links[linkIdx] = rest;
-            saveDynamicSections(secs);
-        }
-
-        function adjustStandaloneTagScale(idx, delta) {
-            const list = standaloneTabs.slice();
-            if (!list[idx]) return;
-            const globalRatio = getGlobalTagScalePct() / 100;
-            const currentRatio = typeof list[idx].scale === 'number' ? list[idx].scale : globalRatio;
-            const nextRatio = Math.max(0.75, Math.min(1.5, Number((currentRatio + delta).toFixed(2))));
-            list[idx] = Object.assign({}, list[idx], { scale: nextRatio });
-            saveStandaloneTabs(list);
-        }
-
-        function resetStandaloneTagScale(idx) {
-            const list = standaloneTabs.slice();
-            if (!list[idx]) return;
-            const { scale, ...rest } = list[idx];
-            list[idx] = rest;
-            saveStandaloneTabs(list);
-        }
-
-        function applySectionIconPreset(iconVal) {
-            const inp = document.getElementById('section-icon-input');
-            if (inp) inp.value = iconVal;
-        }
-
-        function setModalTagScale(val) {
-            modalState.scaleOverride = val === null ? null : Math.max(0.75, Math.min(1.5, Number(val) || 1));
-            const labelEl = document.getElementById('modal-tag-scale-label');
-            const slider = document.getElementById('modal-tag-scale-slider');
-            const globalPct = getGlobalTagScalePct();
-
-            if (modalState.scaleOverride === null) {
-                if (labelEl) labelEl.innerText = `跟随全局 (${globalPct}%)`;
-                if (slider) slider.value = globalPct;
-            } else {
-                const pct = Math.round(modalState.scaleOverride * 100);
-                if (labelEl) labelEl.innerText = `独立 ${pct}%`;
-                if (slider) slider.value = pct;
-            }
-
-            document.querySelectorAll('.modal-scale-btn').forEach(btn => {
-                const mode = btn.getAttribute('data-scale-mode');
-                const isSelected =
-                    (mode === 'inherit' && modalState.scaleOverride === null) ||
-                    (mode !== 'inherit' && modalState.scaleOverride !== null && Math.abs(Number(mode) - modalState.scaleOverride) < 0.02);
-                btn.classList.toggle('bg-indigo-600', isSelected);
-                btn.classList.toggle('text-white', isSelected);
-                btn.classList.toggle('bg-slate-900', !isSelected);
-                btn.classList.toggle('text-slate-200', !isSelected);
-            });
-        }
 
         const i18n = {
             zh: {
@@ -795,30 +656,37 @@
             const showClock = moduleVisibility.clock !== false;
             const showTitle = moduleVisibility.title !== false;
             const showWeather = moduleVisibility.weather !== false;
+            const showLunar = moduleVisibility.lunar !== false;
             const showSearch = moduleVisibility.search !== false;
 
             const clockEl = document.getElementById('clock');
             const greetingEl = document.getElementById('greeting');
             const weatherEl = document.getElementById('weather-info');
+            const lunarEl = document.getElementById('lunar-info');
             const dividerEl = document.getElementById('hero-divider');
+            const lunarDividerEl = document.getElementById('lunar-divider');
             const heroBlock = document.getElementById('hero-header-block');
             const searchBlock = document.getElementById('search-section-block');
 
             if (clockEl) clockEl.classList.toggle('hidden', !showClock);
             if (greetingEl) greetingEl.classList.toggle('hidden', !showTitle);
             if (weatherEl) weatherEl.classList.toggle('hidden', !showWeather);
+            if (lunarEl) lunarEl.classList.toggle('hidden', !showLunar);
             if (dividerEl) dividerEl.classList.toggle('hidden', !(showTitle && showWeather));
-            if (heroBlock) heroBlock.classList.toggle('hidden', !(showClock || showTitle || showWeather));
+            if (lunarDividerEl) lunarDividerEl.classList.toggle('hidden', !((showTitle || showWeather) && showLunar));
+            if (heroBlock) heroBlock.classList.toggle('hidden', !(showClock || showTitle || showWeather || showLunar));
             if (searchBlock) searchBlock.classList.toggle('hidden', !showSearch);
 
             const c1 = document.getElementById('toggle-module-clock');
             const c2 = document.getElementById('toggle-module-title');
             const c3 = document.getElementById('toggle-module-weather');
-            const c4 = document.getElementById('toggle-module-search');
+            const c4 = document.getElementById('toggle-module-lunar');
+            const c5 = document.getElementById('toggle-module-search');
             if (c1) c1.checked = showClock;
             if (c2) c2.checked = showTitle;
             if (c3) c3.checked = showWeather;
-            if (c4) c4.checked = showSearch;
+            if (c4) c4.checked = showLunar;
+            if (c5) c5.checked = showSearch;
         }
 
         // --- 2. 纯开关式编辑模式 ---
@@ -1161,9 +1029,10 @@
             if (!grid) return;
             grid.classList.remove('lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'xl:grid-cols-3', 'xl:grid-cols-4', 'xl:grid-cols-5', 'xl:grid-cols-6');
             const cols = Number(appearanceSettings.gridCols) || 4;
+            const xlColsMap = { 4: 'xl:grid-cols-4', 5: 'xl:grid-cols-5', 6: 'xl:grid-cols-6' };
             if (cols <= 2) grid.classList.add('lg:grid-cols-2');
             else if (cols === 3) grid.classList.add('lg:grid-cols-3');
-            else grid.classList.add('lg:grid-cols-3', `xl:grid-cols-${cols}`);
+            else grid.classList.add('lg:grid-cols-3', xlColsMap[cols] || 'xl:grid-cols-4');
 
             document.querySelectorAll('.cols-opt').forEach(btn => {
                 const isActive = Number(btn.getAttribute('data-cols')) === cols;
@@ -1225,7 +1094,6 @@
             applyGridColumnsClass();
             setCardMaxRows(appearanceSettings.cardMaxRows);
             setCardOpacity(appearanceSettings.cardOpacity);
-            applyGlobalTagScaleToDom();
             renderWallpaperPresets();
         }
 
@@ -1233,8 +1101,6 @@
             appearanceSettings = Object.assign({}, DEFAULT_APPEARANCE);
             moduleVisibility = Object.assign({}, DEFAULT_MODULES);
             localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
-            localStorage.setItem('nav_global_tag_scale', '100');
-            cloudConfig.globalTagScale = 100;
             saveAppearanceSettings();
             setBaseTheme('theme-dark');
             clearCustomBg();
@@ -1250,7 +1116,6 @@
             const globalDefaultBg = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop";
             let savedBg = localStorage.getItem('nav_custom_wallpaper');
             cloudConfig.dynamicSections = JSON.parse(localStorage.getItem('nav_dynamic_sections') || '[]');
-            cloudConfig.globalTagScale = getGlobalTagScalePct();
 
             try {
                 const res = await fetch('/api/config');
@@ -1275,10 +1140,6 @@
                         if (Array.isArray(configData.dynamicSections)) {
                             cloudConfig.dynamicSections = configData.dynamicSections;
                             localStorage.setItem('nav_dynamic_sections', JSON.stringify(cloudConfig.dynamicSections));
-                        }
-                        if (typeof configData.globalTagScale === 'number') {
-                            localStorage.setItem('nav_global_tag_scale', String(configData.globalTagScale));
-                            cloudConfig.globalTagScale = configData.globalTagScale;
                         }
                     }
                 }
@@ -1402,7 +1263,7 @@
             const secs = cloudConfig.dynamicSections || [];
             if (secs.length === 0) {
                 select.innerHTML = `<option value="">暂无分类（请先添加分类区域）</option>`;
-                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">暂无分类，点击上方「添加分类」开始创建</div>`;
+                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">暂无分类，点击上方「添加分类区域」开始创建</div>`;
                 return;
             }
 
@@ -1413,33 +1274,22 @@
             const activeSec = secs.find(s => s.id === activeId);
             const links = activeSec ? (activeSec.links || []) : [];
             if (links.length === 0) {
-                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">该分类下暂无标签，点击「添加标签 + 配图标」新增</div>`;
+                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">该分类下暂无标签，点击「添加标签」新增</div>`;
                 return;
             }
 
-            const globalPct = getGlobalTagScalePct();
-            tagsBox.innerHTML = links.map((lnk, idx) => {
-                const indivPct = typeof lnk.scale === 'number' ? Math.round(lnk.scale * 100) : null;
-                const scaleBadge = indivPct !== null ? `${indivPct}%` : `全局 ${globalPct}%`;
-                return `
-                <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700/60 text-xs">
+            tagsBox.innerHTML = links.map((lnk, idx) => `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700/60 text-xs">
                     <div class="min-w-0 flex-1">
-                        <div class="font-medium text-slate-200 truncate flex items-center gap-1.5">
-                            <span class="truncate">${lnk.name}</span>
-                            <span class="px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-300 text-[10px] shrink-0">${scaleBadge}</span>
-                        </div>
-                        <div class="text-[10px] text-slate-400 truncate">${lnk.url}</div>
+                        <div class="font-medium text-slate-200 truncate">${escapeHtml(lnk.name)}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${escapeHtml(lnk.url)}</div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="adjustSingleTagScale('${activeSec.id}', ${idx}, -0.1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold cursor-pointer" title="单个标签缩小">-</button>
-                        <button type="button" onclick="adjustSingleTagScale('${activeSec.id}', ${idx}, 0.1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold cursor-pointer" title="单个标签放大">+</button>
-                        ${indivPct !== null ? `<button type="button" onclick="resetSingleTagScale('${activeSec.id}', ${idx})" class="px-1.5 h-5 rounded bg-slate-800 hover:bg-amber-600/30 text-amber-300 text-[9px] cursor-pointer" title="恢复跟随全局">重置</button>` : ''}
-                        <button type="button" onclick="openModal('edit-link', '${activeSec.id}', ${idx})" class="px-1.5 h-5 rounded bg-slate-800 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑标签与图标"><i class="fas fa-pen"></i></button>
-                        <button type="button" onclick="deleteLinkByIndex('${activeSec.id}', ${idx})" class="px-1.5 h-5 rounded bg-slate-800 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除标签"><i class="fas fa-trash"></i></button>
+                        <button type="button" onclick="openModal('edit-link', '${escapeHtml(activeSec.id)}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑标签"><i class="fas fa-pen"></i></button>
+                        <button type="button" onclick="deleteLinkByIndex('${escapeHtml(activeSec.id)}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除标签"><i class="fas fa-trash"></i></button>
                     </div>
                 </div>
-            `;
-            }).join('');
+            `).join('');
         }
 
         function deleteSectionById(secId) {
@@ -1470,7 +1320,6 @@
             const grid = document.getElementById('main-nav-grid');
             const addBtnCard = document.getElementById('add-section-card');
             const secs = cloudConfig.dynamicSections || [];
-            const globalRatio = getGlobalTagScalePct() / 100;
 
             secs.forEach((sec) => {
                 const isExpanded = !!expandedDynamicSections[sec.id];
@@ -1512,26 +1361,26 @@
 
                     visibleLinks.forEach((link, idx) => {
                         const displayName = link.name || '未命名';
+                        const safeName = escapeHtml(displayName);
+                        const safeInitial = escapeHtml(displayName.charAt(0).toUpperCase());
+                        const safeHref = escapeHtml(sanitizeUrl(link.url, '#'));
                         const matchedPreset = findMatchedPreset(displayName) || findMatchedPreset(link.url);
                         let displayIcon = matchedPreset
                             ? `<div class="${iconSizeClass} rounded-full bg-indigo-500/20 ${matchedPreset.color} flex items-center justify-center shrink-0"><i class="${matchedPreset.iconClass}"></i></div>`
-                            : `<div class="${iconSizeClass} rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0">${displayName.charAt(0).toUpperCase()}</div>`;
-                        if (link.icon && /^https?:\/\//i.test(link.icon.trim())) {
-                            displayIcon = `<img src="${link.icon.trim()}" draggable="false" onerror="this.style.display='none'" class="${imgSizeClass} rounded object-contain shrink-0" alt="icon" />`;
+                            : `<div class="${iconSizeClass} rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0">${safeInitial}</div>`;
+                        const safeCustomIcon = link.icon ? sanitizeUrl(link.icon, '') : '';
+                        if (safeCustomIcon) {
+                            displayIcon = `<img src="${escapeHtml(safeCustomIcon)}" draggable="false" onerror="this.style.display='none'" class="${imgSizeClass} rounded object-contain shrink-0" alt="icon" />`;
                         } else {
                             try {
                                 if (link.url) {
-                                    displayIcon = `<img src="https://unavatar.io/duckduckgo/${new URL(link.url).hostname}" draggable="false" onerror="this.style.display='none'" class="${imgSizeClass} rounded object-contain shrink-0" alt="icon" />`;
+                                    displayIcon = `<img src="https://unavatar.io/duckduckgo/${encodeURIComponent(new URL(link.url).hostname)}" draggable="false" onerror="this.style.display='none'" class="${imgSizeClass} rounded object-contain shrink-0" alt="icon" />`;
                                 }
                             } catch (e) {}
                         }
 
-                        const indivRatio = typeof link.scale === 'number' ? link.scale : globalRatio;
-                        const indivAttr = typeof link.scale === 'number' ? `data-indiv-scale="${link.scale}"` : '';
-
                         linksHtml += `
-                        <div class="category-tag-item group relative flex items-center justify-between ${pClass} bg-slate-500/5 border border-slate-500/10 rounded-xl hover:bg-indigo-600/10 transition-all select-none"
-                             ${indivAttr}
+                        <div class="group relative flex items-center justify-between ${pClass} bg-slate-500/5 border border-slate-500/10 rounded-xl hover:bg-indigo-600/10 transition-all select-none"
                              draggable="false"
                              onmousedown="beginCategoryLinkDrag(event, '${sec.id}', ${idx})"
                              ondragstart="handleDragStart(event, 'link', '${sec.id}', ${idx})"
@@ -1540,13 +1389,11 @@
                              ondrop="handleDrop(event, 'link', '${sec.id}', ${idx})">
                             <div class="flex items-center min-w-0 flex-1 overflow-hidden">
                                 <i class="fas fa-grip-vertical text-slate-500 opacity-0 group-hover:opacity-60 transition-opacity ${dragMrClass} cursor-grab admin-only text-[10px] shrink-0"></i>
-                                <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" onclick="if (Date.now() < suppressNextClickUntil) { event.preventDefault(); return; } if (localStorage.getItem('nav_edit_mode') === 'true') { event.preventDefault(); openModal('edit-link', '${sec.id}', ${idx}); }" class="flex items-center ${spaceXClass} truncate w-full ${prClass}">
-                                    ${displayIcon} <span class="tag-label-text ${textSizeClass} font-medium truncate" style="font-size: ${(0.875 * indivRatio).toFixed(3)}rem;">${displayName}</span>
+                                <a href="${safeHref}" draggable="false" target="_blank" rel="noopener noreferrer" onclick="if (Date.now() < suppressNextClickUntil) { event.preventDefault(); return; } if (localStorage.getItem('nav_edit_mode') === 'true') { event.preventDefault(); openModal('edit-link', '${sec.id}', ${idx}); }" class="flex items-center ${spaceXClass} truncate w-full ${prClass}">
+                                    ${displayIcon} <span class="${textSizeClass} font-medium truncate">${safeName}</span>
                                 </a>
                             </div>
-                            <div class="admin-only ${btnGroupClass} flex items-center gap-0.5 opacity-85 group-hover:opacity-100 transition-opacity shrink-0 z-[40] ml-1" onmousedown="event.stopPropagation()">
-                                <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); adjustSingleTagScale('${sec.id}', ${idx}, -0.1)" title="缩小标签" class="text-slate-200 hover:text-amber-300 bg-slate-900/90 border border-slate-700/70 px-1 py-0.5 rounded cursor-pointer font-bold">-</button>
-                                <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); adjustSingleTagScale('${sec.id}', ${idx}, 0.1)" title="放大标签" class="text-slate-200 hover:text-amber-300 bg-slate-900/90 border border-slate-700/70 px-1 py-0.5 rounded cursor-pointer font-bold">+</button>
+                            <div class="admin-only ${btnGroupClass} flex items-center gap-1 opacity-85 group-hover:opacity-100 transition-opacity shrink-0 z-[40] ml-1" onmousedown="event.stopPropagation()">
                                 <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); detachLinkToStandalone('${sec.id}', ${idx})" title="转出为游离标签" class="text-amber-300 hover:text-amber-200 bg-slate-900/90 border border-slate-700/70 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-external-link-alt"></i></button>
                                 <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); openModal('edit-link', '${sec.id}', ${idx})" title="编辑标签" class="text-sky-300 hover:text-sky-200 bg-slate-900/90 border border-slate-700/70 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-pen"></i></button>
                                 <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); deleteLinkByIndex('${sec.id}', ${idx})" title="删除标签" class="text-red-300 hover:text-red-200 bg-slate-900/90 border border-slate-700/70 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-trash-alt"></i></button>
@@ -1571,18 +1418,18 @@
 
                 let secIconHtml = `<i class="fas fa-layer-group mr-2.5"></i>`;
                 if (sec.icon) {
-                    if (/^fa[srbld]?\s+fa-/i.test(sec.icon)) {
-                        secIconHtml = `<i class="${sec.icon} mr-2.5"></i>`;
+                    if (/^fa[srbld]?\s+fa-[a-z0-9-]+$/i.test(sec.icon.trim())) {
+                        secIconHtml = `<i class="${escapeHtml(sec.icon.trim())} mr-2.5"></i>`;
                     } else {
-                        secIconHtml = `<span class="mr-2.5 text-lg leading-none">${sec.icon}</span>`;
+                        secIconHtml = `<span class="mr-2.5 text-lg leading-none">${escapeHtml(sec.icon)}</span>`;
                     }
                 }
 
                 card.innerHTML = `
                     <div class="flex justify-between items-center mb-4 relative z-[60]">
-                        <h3 class="text-lg font-semibold text-indigo-400 flex items-center select-none" style="cursor: grab; font-size: ${(1.125 * globalRatio).toFixed(3)}rem;">
+                        <h3 class="text-lg font-semibold text-indigo-400 flex items-center select-none" style="cursor: grab;">
                             <i class="fas fa-grip-vertical mr-2 text-slate-500 opacity-70 admin-only text-sm cursor-grab" onmousedown="beginSectionDrag(event, '${sec.id}')" title="拖拽排序分类"></i>
-                            <span onmousedown="beginSectionDrag(event, '${sec.id}')" class="inline-flex items-center">${secIconHtml} <span>${sec.title}</span></span>
+                            <span onmousedown="beginSectionDrag(event, '${sec.id}')" class="inline-flex items-center">${secIconHtml} <span>${escapeHtml(sec.title)}</span></span>
                         </h3>
                         <div class="flex gap-1.5 shrink-0 ml-2 relative z-[70]">
                             <button type="button" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); openModal('add-link', '${sec.id}')" class="admin-only text-[10px] px-2 py-1 bg-indigo-600/20 text-indigo-400 border border-indigo-500/20 rounded-md hover:bg-indigo-600/40 transition-colors cursor-pointer">${t('addCloud')}</button>
@@ -1644,6 +1491,34 @@
             }
             const greetEl = document.getElementById('greeting');
             if (greetEl) greetEl.innerText = greetStr;
+            updateLunarInfo();
+        }
+
+        let lastLunarDateKey = '';
+        function updateLunarInfo() {
+            const el = document.getElementById('lunar-info');
+            if (!el) return;
+            const now = new Date();
+            const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${currentLang}`;
+            if (dateKey === lastLunarDateKey && el.innerText) return;
+            lastLunarDateKey = dateKey;
+
+            if (window.Solar && typeof window.Solar.fromDate === 'function') {
+                try {
+                    const lunar = window.Solar.fromDate(now).getLunar();
+                    const ganZhiYear = lunar.getYearInGanZhi();
+                    const shengXiao = lunar.getYearShengXiao();
+                    const monthStr = lunar.getMonthInChinese();
+                    const dayStr = lunar.getDayInChinese();
+                    const jieQi = lunar.getJieQi();
+                    const jqSuffix = jieQi ? ` · ${jieQi}` : '';
+                    el.innerHTML = currentLang === 'zh'
+                        ? `<i class="fas fa-moon text-xs text-amber-400"></i> <span>${ganZhiYear}${shengXiao}年 · 农历${monthStr}月${dayStr}${jqSuffix}</span>`
+                        : `<i class="fas fa-moon text-xs text-amber-400"></i> <span>Lunar ${monthStr} ${dayStr}${jqSuffix}</span>`;
+                    return;
+                } catch (e) {}
+            }
+            el.innerText = '';
         }
         setInterval(updateClockAndGreeting, 1000);
 
@@ -1953,8 +1828,7 @@
             modalState = {
                 mode,
                 secId: secId || (secs[0] ? secs[0].id : null),
-                linkIndex,
-                scaleOverride: null
+                linkIndex
             };
 
             const titleEl = document.getElementById('modal-title-text');
@@ -1990,7 +1864,6 @@
                 document.getElementById('site-name').value = item ? (item.name || '') : '';
                 document.getElementById('site-url').value = item ? (item.url || '') : '';
                 document.getElementById('site-icon-url').value = item ? (item.icon || '') : '';
-                setModalTagScale(item && typeof item.scale === 'number' ? item.scale : null);
 
                 const enableCheckbox = document.getElementById('site-icon-enabled');
                 if (enableCheckbox) {
@@ -2062,16 +1935,13 @@
             if (icon && !/^https?:\/\//i.test(icon)) icon = 'https://' + icon;
 
             const linkData = icon ? { name, url, icon } : { name, url };
-            if (typeof modalState.scaleOverride === 'number') {
-                linkData.scale = modalState.scaleOverride;
-            }
             const wasStandalone = modalState.secId === '__standalone__';
             const nowStandalone = chosenSecId === '__standalone__';
 
             if (modalState.mode === 'edit-link' && modalState.linkIndex !== null) {
                 if (wasStandalone && nowStandalone) {
                     const nextTabs = standaloneTabs.slice();
-                    nextTabs[modalState.linkIndex] = Object.assign({}, nextTabs[modalState.linkIndex], linkData);
+                    nextTabs[modalState.linkIndex] = linkData;
                     saveStandaloneTabs(nextTabs);
                     closeModal();
                     return;
@@ -2157,7 +2027,6 @@
             return {
                 dynamicSections: cloudConfig.dynamicSections || [],
                 standaloneTabs: standaloneTabs || [],
-                globalTagScale: getGlobalTagScalePct(),
                 wallpaper: localStorage.getItem('nav_custom_wallpaper') || '',
                 themeMode: localStorage.getItem('nav_theme_mode') || 'theme-dark',
                 lang: localStorage.getItem('nav_lang') || 'zh',
@@ -2176,10 +2045,6 @@
             if (Array.isArray(snap.dynamicSections)) {
                 cloudConfig.dynamicSections = snap.dynamicSections;
                 localStorage.setItem('nav_dynamic_sections', JSON.stringify(snap.dynamicSections));
-            }
-            if (typeof snap.globalTagScale === 'number') {
-                localStorage.setItem('nav_global_tag_scale', String(snap.globalTagScale));
-                cloudConfig.globalTagScale = snap.globalTagScale;
             }
             if (snap.moduleVisibility && typeof snap.moduleVisibility === 'object') {
                 moduleVisibility = Object.assign({}, DEFAULT_MODULES, snap.moduleVisibility);
@@ -2258,7 +2123,7 @@
             msgEl.innerText = text;
         }
 
-        function submitAccountAuth() {
+        async function submitAccountAuth() {
             const rawUser = (document.getElementById('acc-username-input')?.value || '').trim();
             const rawPass = (document.getElementById('acc-password-input')?.value || '').trim();
             const rawNick = (document.getElementById('acc-nickname-input')?.value || '').trim();
@@ -2269,6 +2134,7 @@
 
             const key = rawUser.toLowerCase();
             const users = getAccountUsers();
+            const passHash = await hashPassword(rawPass);
 
             if (currentAuthTab === 'register') {
                 if (users[key]) {
@@ -2278,7 +2144,7 @@
                     id: key,
                     username: rawUser,
                     nickname: rawNick || rawUser,
-                    password: rawPass,
+                    passwordHash: passHash,
                     data: buildCurrentAccountSnapshot()
                 };
                 saveAccountUsers(users);
@@ -2290,8 +2156,15 @@
             }
 
             const existing = users[key];
-            if (!existing || existing.password !== rawPass) {
+            const validHash = existing && existing.passwordHash === passHash;
+            const validLegacy = existing && !existing.passwordHash && existing.password === rawPass;
+            if (!existing || (!validHash && !validLegacy)) {
                 return setAccountFeedback('账号或密码不正确', true);
+            }
+            if (validLegacy) {
+                existing.passwordHash = passHash;
+                delete existing.password;
+                saveAccountUsers(users);
             }
 
             setActiveAccountId(key);
@@ -2514,27 +2387,29 @@
 
             const isFixedSize = standaloneBehavior.fixedSize !== false;
             const canFreeDrag = isEdit && standaloneBehavior.freeDrag !== false;
-            const globalRatio = getGlobalTagScalePct() / 100;
 
             listBox.innerHTML = standaloneTabs.map((link, idx) => {
                 const displayName = link.name || '未命名';
+                const safeName = escapeHtml(displayName);
+                const safeInitial = escapeHtml(displayName.charAt(0).toUpperCase());
+                const safeHref = escapeHtml(sanitizeUrl(link.url, '#'));
                 const matchedPreset = findMatchedPreset(displayName) || findMatchedPreset(link.url);
                 let displayIcon = matchedPreset
                     ? `<div class="w-4 h-4 rounded-full bg-indigo-500/20 ${matchedPreset.color} flex items-center justify-center shrink-0 text-[9px]"><i class="${matchedPreset.iconClass}"></i></div>`
-                    : `<div class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0 text-[9px]">${displayName.charAt(0).toUpperCase()}</div>`;
-                if (link.icon && /^https?:\/\//i.test(link.icon.trim())) {
-                    displayIcon = `<img src="${link.icon.trim()}" draggable="false" onerror="this.style.display='none'" class="w-4 h-4 rounded-full object-contain shrink-0" alt="icon" />`;
+                    : `<div class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0 text-[9px]">${safeInitial}</div>`;
+                const safeCustomIcon = link.icon ? sanitizeUrl(link.icon, '') : '';
+                if (safeCustomIcon) {
+                    displayIcon = `<img src="${escapeHtml(safeCustomIcon)}" draggable="false" onerror="this.style.display='none'" class="w-4 h-4 rounded-full object-contain shrink-0" alt="icon" />`;
                 } else {
                     try {
                         if (link.url) {
-                            displayIcon = `<img src="https://unavatar.io/duckduckgo/${new URL(link.url).hostname}" draggable="false" onerror="this.style.display='none'" class="w-4 h-4 rounded-full object-contain shrink-0" alt="icon" />`;
+                            displayIcon = `<img src="https://unavatar.io/duckduckgo/${encodeURIComponent(new URL(link.url).hostname)}" draggable="false" onerror="this.style.display='none'" class="w-4 h-4 rounded-full object-contain shrink-0" alt="icon" />`;
                         }
                     } catch (e) {}
                 }
 
                 const pos = clampStandaloneCoord(link.x, link.y);
                 const interactiveClass = canFreeDrag ? 'pointer-events-auto cursor-grab' : 'pointer-events-auto cursor-pointer';
-                const indivRatio = typeof link.scale === 'number' ? link.scale : globalRatio;
                 const sizeStyle = isFixedSize
                     ? 'width: 148px; min-width: 148px; max-width: 148px; height: 36px; min-height: 36px; max-height: 36px; resize: none;'
                     : 'min-width: 132px; height: 36px; resize: none;';
@@ -2545,13 +2420,11 @@
                          onmousedown="startFreeMoveStandalone(event, ${idx})"
                          ondragover="handleDragOver(event)"
                          ondrop="handleStandaloneDrop(event, ${idx})">
-                        <a href="${link.url}" draggable="false" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 min-w-0 flex-1" onclick="if (localStorage.getItem('nav_edit_mode') === 'true') event.preventDefault();">
+                        <a href="${safeHref}" draggable="false" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 min-w-0 flex-1" onclick="if (localStorage.getItem('nav_edit_mode') === 'true') event.preventDefault();">
                             ${displayIcon}
-                            <span class="text-xs font-medium truncate" style="font-size: ${(0.75 * indivRatio).toFixed(3)}rem;">${displayName}</span>
+                            <span class="text-xs font-medium truncate">${safeName}</span>
                         </a>
-                        <span class="admin-only inline-flex items-center gap-0.5 shrink-0">
-                            <button type="button" onclick="event.stopPropagation(); adjustStandaloneTagScale(${idx}, -0.1)" class="text-slate-300 hover:text-amber-300 cursor-pointer text-[10px] font-bold px-0.5" title="缩小">-</button>
-                            <button type="button" onclick="event.stopPropagation(); adjustStandaloneTagScale(${idx}, 0.1)" class="text-slate-300 hover:text-amber-300 cursor-pointer text-[10px] font-bold px-0.5" title="放大">+</button>
+                        <span class="admin-only inline-flex items-center gap-1 shrink-0">
                             <button type="button" onclick="event.stopPropagation(); openModal('edit-standalone', null, ${idx})" class="text-slate-400 hover:text-sky-400 cursor-pointer text-[10px]" title="编辑"><i class="fas fa-pen"></i></button>
                             <button type="button" onclick="event.stopPropagation(); deleteStandaloneTab(${idx})" class="text-slate-400 hover:text-red-400 cursor-pointer text-[10px]" title="删除"><i class="fas fa-times"></i></button>
                         </span>
@@ -2567,29 +2440,18 @@
                 box.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center bg-slate-800/60 rounded-xl border border-slate-700/50">暂无独立标签页，点击右上角「添加独立标签」创建</div>`;
                 return;
             }
-            const globalPct = getGlobalTagScalePct();
-            box.innerHTML = standaloneTabs.map((lnk, idx) => {
-                const indivPct = typeof lnk.scale === 'number' ? Math.round(lnk.scale * 100) : null;
-                const scaleText = indivPct !== null ? `${indivPct}%` : `全局 ${globalPct}%`;
-                return `
-                <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/85 border border-slate-700/60 text-xs">
+            box.innerHTML = standaloneTabs.map((lnk, idx) => `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-800/85 border border-slate-700/60 text-xs">
                     <div class="min-w-0 flex-1">
-                        <div class="font-medium text-slate-200 truncate flex items-center gap-1.5">
-                            <span class="truncate">${lnk.name}</span>
-                            <span class="px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-300 text-[10px] shrink-0">${scaleText}</span>
-                        </div>
+                        <div class="font-medium text-slate-200 truncate">${lnk.name}</div>
                         <div class="text-[10px] text-slate-400 truncate">${lnk.url}</div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="adjustStandaloneTagScale(${idx}, -0.1)" class="w-5 h-5 rounded bg-slate-900 hover:bg-slate-700 text-slate-200 text-[10px] font-bold cursor-pointer" title="缩小">-</button>
-                        <button type="button" onclick="adjustStandaloneTagScale(${idx}, 0.1)" class="w-5 h-5 rounded bg-slate-900 hover:bg-slate-700 text-slate-200 text-[10px] font-bold cursor-pointer" title="放大">+</button>
-                        ${indivPct !== null ? `<button type="button" onclick="resetStandaloneTagScale(${idx})" class="px-1.5 h-5 rounded bg-slate-900 hover:bg-amber-600/30 text-amber-300 text-[9px] cursor-pointer" title="恢复跟随全局">重置</button>` : ''}
-                        <button type="button" onclick="openModal('edit-standalone', null, ${idx})" class="px-1.5 h-5 rounded bg-slate-900 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑"><i class="fas fa-pen"></i></button>
-                        <button type="button" onclick="deleteStandaloneTab(${idx})" class="px-1.5 h-5 rounded bg-slate-900 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除"><i class="fas fa-trash"></i></button>
+                        <button type="button" onclick="openModal('edit-standalone', null, ${idx})" class="px-2 py-1 rounded bg-slate-900 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑"><i class="fas fa-pen"></i></button>
+                        <button type="button" onclick="deleteStandaloneTab(${idx})" class="px-2 py-1 rounded bg-slate-900 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除"><i class="fas fa-trash"></i></button>
                     </div>
                 </div>
-            `;
-            }).join('');
+            `).join('');
         }
 
         // --- 初始化 ---
