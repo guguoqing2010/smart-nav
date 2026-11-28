@@ -281,9 +281,26 @@
                 </div>
             </div>
 
-            <!-- 4. 行列数与透明度 -->
+            <!-- 4. 分类展示模式、行列数与透明度 -->
             <div class="space-y-3 border-b border-slate-800 pb-3">
-                <div>
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span data-i18n="navLayoutModeLabel">分类展示模式</span>
+                        <span id="nav-layout-mode-badge" class="text-indigo-400 font-semibold">卡片分组</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/70">
+                        <button type="button" id="layout-btn-cards" onclick="setNavLayoutMode('cards')" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white cursor-pointer transition-colors flex items-center justify-center gap-1.5">
+                            <i class="fas fa-th-large text-[11px]"></i>
+                            <span data-i18n="layoutCards">卡片分组视图</span>
+                        </button>
+                        <button type="button" id="layout-btn-tabs" onclick="setNavLayoutMode('tabs')" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-700/70 cursor-pointer transition-colors flex items-center justify-center gap-1.5">
+                            <i class="fas fa-stream text-[11px]"></i>
+                            <span data-i18n="layoutTabs">分类标签栏视图</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="cards-only-cols-setting">
                     <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
                         <span data-i18n="gridColsLabel">大屏分类列数</span>
                         <span id="grid-cols-val" class="text-indigo-400 font-semibold">4 列</span>
@@ -381,12 +398,35 @@
             </form>
         </div>
 
-        <!-- 自由编辑导航卡片网格 -->
+        <!-- 分类模式快捷切换胶囊（悬浮在导航区右上角，方便随时在两种分类方式间来回切换） -->
+        <div class="w-full max-w-5xl flex justify-end mb-3 relative z-20">
+            <div class="inline-flex items-center gap-1 p-1 rounded-xl glass-card border border-slate-500/20 text-xs">
+                <button type="button" id="quick-mode-cards" onclick="setNavLayoutMode('cards')" class="px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer flex items-center gap-1.5 bg-indigo-600 text-white">
+                    <i class="fas fa-th-large text-[10px]"></i>
+                    <span data-i18n="layoutCardsShort">卡片分组</span>
+                </button>
+                <button type="button" id="quick-mode-tabs" onclick="setNavLayoutMode('tabs')" class="px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer flex items-center gap-1.5 text-slate-300 hover:text-white">
+                    <i class="fas fa-grip-horizontal text-[10px]"></i>
+                    <span data-i18n="layoutTabsShort">标签分类栏</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 方式一：自由编辑导航卡片网格 -->
         <div id="main-nav-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 relative z-10 items-start">
             <div id="add-section-card" class="admin-only glass-card rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer hover:border-indigo-500/50 transition-all border-dashed border-2 border-slate-500/30" onclick="openModal('add-section')" style="min-height: 180px;">
                 <i class="fas fa-plus text-3xl text-slate-400 mb-2"></i>
                 <span class="text-sm font-medium text-slate-400 mt-1" data-i18n="addSectionBtn">添加分类区域</span>
             </div>
+        </div>
+
+        <!-- 方式二：横排分类标签栏 + 方形图标磁贴网格（复刻截图样式） -->
+        <div id="tabbed-nav-container" class="w-full max-w-5xl hidden mb-10 relative z-10">
+            <!-- 横排分类Tab导航（含“全部”与所有自定义分类，支持编辑模式下新增/编辑/删除分类） -->
+            <div id="tabbed-category-bar" class="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 mb-8 px-2 select-none"></div>
+
+            <!-- 方形磁贴图标网格 -->
+            <div id="tabbed-tiles-grid" class="flex flex-wrap items-center justify-center gap-3.5 sm:gap-4 px-2"></div>
         </div>
     </div>
 
@@ -529,6 +569,9 @@
         };
         let weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION, JSON.parse(localStorage.getItem('nav_weather_location') || '{}'));
 
+        let navLayoutMode = localStorage.getItem('nav_layout_mode') === 'tabs' ? 'tabs' : 'cards';
+        let activeCategoryTab = localStorage.getItem('nav_active_category_tab') || 'all';
+
         const i18n = {
             zh: {
                 pageTitle: "我的导航 - 智能多功能响应式导航", langTitle: "语言 / Language", themeTitle: "基础色彩模式 (本地偏好)",
@@ -550,7 +593,7 @@
                 weatherCloudy: "多云", weatherClear: "晴朗", weatherRain: "阵雨", weatherSnow: "降雪", weatherThunder: "雷阵雨", weatherDefault: "风调雨顺 · 晴", validUrlMsg: "提示：请输入有效的网址！",
                 addSectionBtn: "添加分类区域", delSectionConfirm: "确定要删除整个分类及其所有标签吗？",
                 settingsBtn: "设置", settingsTitle: "外观、模块与编辑设置", resetAll: "恢复默认",
-                gridColsLabel: "大屏分类列数", cardRowsLabel: "每卡折叠行数 (超出折叠)", opacityLabel: "卡片背景透明度",
+                navLayoutModeLabel: "分类展示方式", layoutCards: "卡片分组视图", layoutTabs: "分类标签栏视图", layoutCardsShort: "卡片分组", layoutTabsShort: "标签分类栏", allCategoriesTab: "全部", gridColsLabel: "大屏分类列数", cardRowsLabel: "每卡折叠行数 (超出折叠)", opacityLabel: "卡片背景透明度",
                 srcAll: "全部", srcMicrosoft: "微软 Bing", srcGoogle: "谷歌高清", srcHd: "精选 4K",
                 wpBing1: "微软·冰川峡湾", wpBing2: "微软·沙漠晨光", wpGoogle1: "谷歌·几何光影", wpGoogle2: "谷歌·自然秘境",
                 wpHd1: "4K·流光极夜", wpHd2: "4K·深海极光", wpHd3: "4K·晚霞暖雾", wpHd4: "4K·雪山星河",
@@ -576,7 +619,7 @@
                 weatherCloudy: "Cloudy", weatherClear: "Clear", weatherRain: "Rain", weatherSnow: "Snow", weatherThunder: "Thunder", weatherDefault: "Good Weather · Clear", validUrlMsg: "Please enter a valid URL!",
                 addSectionBtn: "Add Category", delSectionConfirm: "Are you sure you want to delete this category and all its tags?",
                 settingsBtn: "Settings", settingsTitle: "Appearance, Modules & Editor", resetAll: "Reset",
-                gridColsLabel: "Desktop Columns", cardRowsLabel: "Rows Per Card", opacityLabel: "Card Opacity",
+                navLayoutModeLabel: "Category View", layoutCards: "Card Groups", layoutTabs: "Tab Bar & Tiles", layoutCardsShort: "Cards", layoutTabsShort: "Category Tabs", allCategoriesTab: "All", gridColsLabel: "Desktop Columns", cardRowsLabel: "Rows Per Card", opacityLabel: "Card Opacity",
                 srcAll: "All", srcMicrosoft: "MS Bing", srcGoogle: "Google HD", srcHd: "4K Picks",
                 wpBing1: "MS·Glacier Fjord", wpBing2: "MS·Dune Dawn", wpGoogle1: "Google·Prism Light", wpGoogle2: "Google·Wild Valley",
                 wpHd1: "4K·Neon Night", wpHd2: "4K·Deep Aurora", wpHd3: "4K·Warm Sunset", wpHd4: "4K·Alpine Night",
@@ -597,8 +640,10 @@
         function refreshAllViews() {
             updateEditSwitchUI();
             applyModuleVisibility();
+        syncNavLayoutUI();
             syncWeatherLocationUI();
             syncAppearanceUI();
+            syncNavLayoutUI();
             renderDynamicSections();
             renderSettingsSectionEditor();
             updateClockAndGreeting();
@@ -953,6 +998,10 @@
             appearanceSettings = Object.assign({}, DEFAULT_APPEARANCE);
             moduleVisibility = Object.assign({}, DEFAULT_MODULES);
             weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION);
+            navLayoutMode = 'cards';
+            activeCategoryTab = 'all';
+            localStorage.setItem('nav_layout_mode', 'cards');
+            localStorage.setItem('nav_active_category_tab', 'all');
             localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
             saveWeatherLocationConfig();
             saveAppearanceSettings();
@@ -1348,7 +1397,186 @@
                 `;
                 grid.insertBefore(card, addBtnCard);
             });
+            renderTabbedCategoryView();
             updateEditSwitchUI();
+        }
+
+        // --- 5.5 分类展示模式切换（卡片分组视图 <-> 顶部Tab标签栏+方形磁贴视图） ---
+        function setNavLayoutMode(mode) {
+            navLayoutMode = mode === 'tabs' ? 'tabs' : 'cards';
+            localStorage.setItem('nav_layout_mode', navLayoutMode);
+            syncNavLayoutUI();
+            renderTabbedCategoryView();
+            syncCurrentUserSnapshot();
+        }
+
+        function selectCategoryTab(tabId) {
+            activeCategoryTab = tabId || 'all';
+            localStorage.setItem('nav_active_category_tab', activeCategoryTab);
+            renderTabbedCategoryView();
+            syncCurrentUserSnapshot();
+        }
+
+        function syncNavLayoutUI() {
+            const isTabs = navLayoutMode === 'tabs';
+            const cardsGrid = document.getElementById('main-nav-grid');
+            const tabbedBox = document.getElementById('tabbed-nav-container');
+            const colsSetting = document.getElementById('cards-only-cols-setting');
+            const badge = document.getElementById('nav-layout-mode-badge');
+
+            if (cardsGrid) cardsGrid.classList.toggle('hidden', isTabs);
+            if (tabbedBox) tabbedBox.classList.toggle('hidden', !isTabs);
+            if (colsSetting) {
+                colsSetting.classList.toggle('opacity-40', isTabs);
+                colsSetting.classList.toggle('pointer-events-none', isTabs);
+            }
+            if (badge) badge.innerText = isTabs ? t('layoutTabsShort') : t('layoutCardsShort');
+
+            const pairs = [
+                ['layout-btn-cards', !isTabs],
+                ['layout-btn-tabs', isTabs],
+                ['quick-mode-cards', !isTabs],
+                ['quick-mode-tabs', isTabs]
+            ];
+            pairs.forEach(([id, active]) => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.classList.toggle('bg-indigo-600', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('text-slate-300', !active);
+            });
+        }
+
+        function renderTabbedCategoryView() {
+            const barEl = document.getElementById('tabbed-category-bar');
+            const gridEl = document.getElementById('tabbed-tiles-grid');
+            if (!barEl || !gridEl) return;
+
+            const secs = cloudConfig.dynamicSections || [];
+            const isEditMode = localStorage.getItem('nav_edit_mode') === 'true';
+
+            if (activeCategoryTab !== 'all' && !secs.some(s => s.id === activeCategoryTab)) {
+                activeCategoryTab = 'all';
+                localStorage.setItem('nav_active_category_tab', 'all');
+            }
+
+            // 渲染横向分类栏（含“全部” + 各分类，激活项带蓝色底部指示条）
+            const tabs = [{ id: 'all', title: t('allCategoriesTab'), isAll: true }].concat(secs);
+            barEl.innerHTML = tabs.map(tab => {
+                const isActive = activeCategoryTab === tab.id;
+                const activeTextCls = isActive
+                    ? 'text-sky-400 font-semibold'
+                    : 'text-slate-200/90 hover:text-white font-medium';
+                const underlineHtml = isActive
+                    ? `<span class="absolute left-1/2 -translate-x-1/2 -bottom-1.5 w-9 h-[2.5px] rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)]"></span>`
+                    : '';
+                const editActions = (!tab.isAll && isEditMode)
+                    ? `<span class="ml-1.5 inline-flex items-center gap-1 opacity-80">
+                        <button type="button" onclick="event.stopPropagation(); openModal('edit-section', '${escapeHtml(tab.id)}')" class="text-[10px] text-sky-300 hover:text-sky-200 cursor-pointer" title="编辑分类"><i class="fas fa-pen"></i></button>
+                        <button type="button" onclick="event.stopPropagation(); deleteSectionById('${escapeHtml(tab.id)}')" class="text-[10px] text-rose-300 hover:text-rose-200 cursor-pointer" title="删除分类"><i class="fas fa-times"></i></button>
+                       </span>`
+                    : '';
+
+                return `
+                    <div class="relative inline-flex items-center pb-1">
+                        <button type="button" onclick="selectCategoryTab('${escapeHtml(tab.id)}')" class="text-sm sm:text-[15px] tracking-wide transition-colors cursor-pointer ${activeTextCls}">
+                            ${escapeHtml(tab.title)}
+                        </button>
+                        ${editActions}
+                        ${underlineHtml}
+                    </div>
+                `;
+            }).join('') + (isEditMode ? `
+                <button type="button" onclick="openModal('add-section')" class="px-2.5 py-1 rounded-full bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/30 text-indigo-300 text-xs cursor-pointer transition-colors flex items-center gap-1">
+                    <i class="fas fa-plus text-[10px]"></i><span>${escapeHtml(t('addSectionBtn'))}</span>
+                </button>
+            ` : '');
+
+            // 收集当前选中分类下的所有链接
+            let displayItems = [];
+            if (activeCategoryTab === 'all') {
+                secs.forEach(sec => {
+                    (sec.links || []).forEach((lnk, idx) => {
+                        displayItems.push({ secId: sec.id, secTitle: sec.title, idx, link: lnk });
+                    });
+                });
+            } else {
+                const targetSec = secs.find(s => s.id === activeCategoryTab);
+                if (targetSec && Array.isArray(targetSec.links)) {
+                    targetSec.links.forEach((lnk, idx) => {
+                        displayItems.push({ secId: targetSec.id, secTitle: targetSec.title, idx, link: lnk });
+                    });
+                }
+            }
+
+            if (displayItems.length === 0 && !isEditMode) {
+                gridEl.innerHTML = `<div class="w-full text-center text-xs text-slate-300/70 py-10">${escapeHtml(t('noCloudLinks'))}</div>`;
+                return;
+            }
+
+            const tilesHtml = displayItems.map(({ secId, idx, link }) => {
+                const rawName = link.name || '未命名';
+                const displayName = escapeHtml(rawName);
+                const safeHref = escapeHtml(sanitizeHttpUrl(link.url, '#'));
+                const matchedPreset = findMatchedPreset(rawName) || findMatchedPreset(link.url);
+
+                const customIconUrl = sanitizeHttpUrl(link.icon, '');
+                let autoFaviconUrl = '';
+                try {
+                    const host = new URL(sanitizeHttpUrl(link.url, '')).hostname;
+                    if (host) autoFaviconUrl = `https://unavatar.io/duckduckgo/${host}`;
+                } catch (e) {}
+
+                const finalImgSrc = customIconUrl || autoFaviconUrl;
+                let iconBadgeHtml = '';
+                if (finalImgSrc) {
+                    const fallbackType = matchedPreset ? 'fa' : 'char';
+                    const fallbackPayload = matchedPreset ? `${matchedPreset.iconClass} ${matchedPreset.color}` : rawName;
+                    iconBadgeHtml = `
+                        <div class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center overflow-hidden p-1.5">
+                            <img src="${escapeHtml(finalImgSrc)}" draggable="false" onerror="handleLinkIconFallback(this, '${escapeHtml(fallbackType)}', '${escapeHtml(fallbackPayload)}')" class="w-full h-full object-contain rounded-md" alt="${displayName}" />
+                        </div>
+                    `;
+                } else if (matchedPreset) {
+                    iconBadgeHtml = `
+                        <div class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-lg ${escapeHtml(matchedPreset.color)}">
+                            <i class="${escapeHtml(matchedPreset.iconClass)}"></i>
+                        </div>
+                    `;
+                } else {
+                    iconBadgeHtml = `
+                        <div class="w-10 h-10 rounded-xl bg-white text-indigo-600 shadow-sm flex items-center justify-center font-bold text-base">
+                            ${escapeHtml(rawName.charAt(0).toUpperCase())}
+                        </div>
+                    `;
+                }
+
+                const editOverlay = isEditMode ? `
+                    <div class="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('edit-link', '${escapeHtml(secId)}', ${idx})" class="w-5 h-5 rounded bg-slate-900/85 hover:bg-sky-600 text-sky-300 hover:text-white text-[10px] flex items-center justify-center cursor-pointer" title="编辑"><i class="fas fa-pen"></i></button>
+                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); deleteLinkByIndex('${escapeHtml(secId)}', ${idx})" class="w-5 h-5 rounded bg-slate-900/85 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px] flex items-center justify-center cursor-pointer" title="删除"><i class="fas fa-trash"></i></button>
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="group relative w-[98px] h-[94px] sm:w-[106px] sm:h-[98px] rounded-xl glass-card border border-white/15 hover:border-sky-400/50 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 flex flex-col items-center justify-center p-2">
+                        ${editOverlay}
+                        <a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="w-full h-full flex flex-col items-center justify-center gap-2 text-center">
+                            ${iconBadgeHtml}
+                            <span class="text-xs font-medium tracking-tight truncate w-full px-1">${displayName}</span>
+                        </a>
+                    </div>
+                `;
+            }).join('');
+
+            const addTileHtml = isEditMode ? `
+                <button type="button" onclick="openModal('add-link', '${escapeHtml(activeCategoryTab === 'all' ? (secs[0]?.id || '') : activeCategoryTab)}')" class="w-[98px] h-[94px] sm:w-[106px] sm:h-[98px] rounded-xl glass-card border-2 border-dashed border-slate-400/35 hover:border-indigo-400/70 text-slate-300 hover:text-indigo-300 transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fas fa-plus text-lg"></i>
+                    <span class="text-[11px] font-medium">${escapeHtml(t('addCloud'))}</span>
+                </button>
+            ` : '';
+
+            gridEl.innerHTML = tilesHtml + addTileHtml;
         }
 
         // --- 6. 时间、农历、节气、问候与天气 ---
@@ -2081,6 +2309,8 @@
                 lang: localStorage.getItem('nav_lang') || 'zh',
                 moduleVisibility: Object.assign({}, DEFAULT_MODULES, moduleVisibility),
                 weatherLocationConfig: Object.assign({}, DEFAULT_WEATHER_LOCATION, weatherLocationConfig),
+                navLayoutMode: navLayoutMode,
+                activeCategoryTab: activeCategoryTab,
                 appearanceSettings: Object.assign({}, DEFAULT_APPEARANCE, appearanceSettings),
                 updatedAt: new Date().toISOString()
             };
@@ -2096,6 +2326,14 @@
             if (snap.moduleVisibility && typeof snap.moduleVisibility === 'object') {
                 moduleVisibility = Object.assign({}, DEFAULT_MODULES, snap.moduleVisibility);
                 localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
+            }
+            if (snap.navLayoutMode === 'tabs' || snap.navLayoutMode === 'cards') {
+                navLayoutMode = snap.navLayoutMode;
+                localStorage.setItem('nav_layout_mode', navLayoutMode);
+            }
+            if (typeof snap.activeCategoryTab === 'string') {
+                activeCategoryTab = snap.activeCategoryTab;
+                localStorage.setItem('nav_active_category_tab', activeCategoryTab);
             }
             if (snap.weatherLocationConfig && typeof snap.weatherLocationConfig === 'object') {
                 weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION, snap.weatherLocationConfig);
