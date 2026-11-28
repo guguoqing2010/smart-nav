@@ -300,6 +300,35 @@
                     </div>
                 </div>
 
+                <!-- 分类标签栏模式专属：图标大小（4档）与图标形状（4档含横向长条） -->
+                <div id="tabs-only-icon-settings" class="space-y-2.5 p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60">
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+                            <span data-i18n="iconSizeLabel">图标大小</span>
+                            <span id="icon-size-val" class="text-indigo-400 font-semibold">大 (52px)</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" data-icon-size="sm" onclick="setTabIconSize('sm')" class="icon-size-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="sizeSm">小</button>
+                            <button type="button" data-icon-size="md" onclick="setTabIconSize('md')" class="icon-size-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="sizeMd">中</button>
+                            <button type="button" data-icon-size="lg" onclick="setTabIconSize('lg')" class="icon-size-opt py-1 rounded-lg bg-indigo-600 text-xs text-white font-semibold cursor-pointer" data-i18n="sizeLg">大</button>
+                            <button type="button" data-icon-size="xl" onclick="setTabIconSize('xl')" class="icon-size-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="sizeXl">特大</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+                            <span data-i18n="iconShapeLabel">图标形状</span>
+                            <span id="icon-shape-val" class="text-indigo-400 font-semibold">圆角</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" data-icon-shape="rounded" onclick="setTabIconShape('rounded')" class="icon-shape-opt py-1 rounded-lg bg-indigo-600 text-xs text-white font-semibold cursor-pointer" data-i18n="shapeRounded">圆角</button>
+                            <button type="button" data-icon-shape="circle" onclick="setTabIconShape('circle')" class="icon-shape-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="shapeCircle">圆形</button>
+                            <button type="button" data-icon-shape="square" onclick="setTabIconShape('square')" class="icon-shape-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="shapeSquare">方形</button>
+                            <button type="button" data-icon-shape="pill" onclick="setTabIconShape('pill')" class="icon-shape-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="shapePill">长条</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="cards-only-cols-setting">
                     <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
                         <span data-i18n="gridColsLabel">大屏分类列数</span>
@@ -396,20 +425,6 @@
                     </button>
                 </div>
             </form>
-        </div>
-
-        <!-- 分类模式快捷切换胶囊（悬浮在导航区右上角，方便随时在两种分类方式间来回切换） -->
-        <div class="w-full max-w-5xl flex justify-end mb-3 relative z-20">
-            <div class="inline-flex items-center gap-1 p-1 rounded-xl glass-card border border-slate-500/20 text-xs">
-                <button type="button" id="quick-mode-cards" onclick="setNavLayoutMode('cards')" class="px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer flex items-center gap-1.5 bg-indigo-600 text-white">
-                    <i class="fas fa-th-large text-[10px]"></i>
-                    <span data-i18n="layoutCardsShort">卡片分组</span>
-                </button>
-                <button type="button" id="quick-mode-tabs" onclick="setNavLayoutMode('tabs')" class="px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer flex items-center gap-1.5 text-slate-300 hover:text-white">
-                    <i class="fas fa-grip-horizontal text-[10px]"></i>
-                    <span data-i18n="layoutTabsShort">标签分类栏</span>
-                </button>
-            </div>
         </div>
 
         <!-- 方式一：自由编辑导航卡片网格 -->
@@ -571,6 +586,10 @@
 
         let navLayoutMode = localStorage.getItem('nav_layout_mode') === 'tabs' ? 'tabs' : 'cards';
         let activeCategoryTab = localStorage.getItem('nav_active_category_tab') || 'all';
+        const VALID_ICON_SIZES = ['sm', 'md', 'lg', 'xl'];
+        const VALID_ICON_SHAPES = ['rounded', 'circle', 'square', 'pill'];
+        let tabIconSize = VALID_ICON_SIZES.includes(localStorage.getItem('nav_tab_icon_size')) ? localStorage.getItem('nav_tab_icon_size') : 'lg';
+        let tabIconShape = VALID_ICON_SHAPES.includes(localStorage.getItem('nav_tab_icon_shape')) ? localStorage.getItem('nav_tab_icon_shape') : 'rounded';
 
         const i18n = {
             zh: {
@@ -593,7 +612,7 @@
                 weatherCloudy: "多云", weatherClear: "晴朗", weatherRain: "阵雨", weatherSnow: "降雪", weatherThunder: "雷阵雨", weatherDefault: "风调雨顺 · 晴", validUrlMsg: "提示：请输入有效的网址！",
                 addSectionBtn: "添加分类区域", delSectionConfirm: "确定要删除整个分类及其所有标签吗？",
                 settingsBtn: "设置", settingsTitle: "外观、模块与编辑设置", resetAll: "恢复默认",
-                navLayoutModeLabel: "分类展示方式", layoutCards: "卡片分组视图", layoutTabs: "分类标签栏视图", layoutCardsShort: "卡片分组", layoutTabsShort: "标签分类栏", allCategoriesTab: "全部", gridColsLabel: "大屏分类列数", cardRowsLabel: "每卡折叠行数 (超出折叠)", opacityLabel: "卡片背景透明度",
+                navLayoutModeLabel: "分类展示方式", layoutCards: "卡片分组视图", layoutTabs: "分类标签栏视图", layoutCardsShort: "卡片分组", layoutTabsShort: "标签分类栏", allCategoriesTab: "全部", iconSizeLabel: "图标大小", sizeSm: "小", sizeMd: "中", sizeLg: "大", sizeXl: "特大", iconShapeLabel: "图标形状", shapeRounded: "圆角", shapeCircle: "圆形", shapeSquare: "方形", shapePill: "长条", gridColsLabel: "大屏分类列数", cardRowsLabel: "每卡折叠行数 (超出折叠)", opacityLabel: "卡片背景透明度",
                 srcAll: "全部", srcMicrosoft: "微软 Bing", srcGoogle: "谷歌高清", srcHd: "精选 4K",
                 wpBing1: "微软·冰川峡湾", wpBing2: "微软·沙漠晨光", wpGoogle1: "谷歌·几何光影", wpGoogle2: "谷歌·自然秘境",
                 wpHd1: "4K·流光极夜", wpHd2: "4K·深海极光", wpHd3: "4K·晚霞暖雾", wpHd4: "4K·雪山星河",
@@ -619,7 +638,7 @@
                 weatherCloudy: "Cloudy", weatherClear: "Clear", weatherRain: "Rain", weatherSnow: "Snow", weatherThunder: "Thunder", weatherDefault: "Good Weather · Clear", validUrlMsg: "Please enter a valid URL!",
                 addSectionBtn: "Add Category", delSectionConfirm: "Are you sure you want to delete this category and all its tags?",
                 settingsBtn: "Settings", settingsTitle: "Appearance, Modules & Editor", resetAll: "Reset",
-                navLayoutModeLabel: "Category View", layoutCards: "Card Groups", layoutTabs: "Tab Bar & Tiles", layoutCardsShort: "Cards", layoutTabsShort: "Category Tabs", allCategoriesTab: "All", gridColsLabel: "Desktop Columns", cardRowsLabel: "Rows Per Card", opacityLabel: "Card Opacity",
+                navLayoutModeLabel: "Category View", layoutCards: "Card Groups", layoutTabs: "Tab Bar & Tiles", layoutCardsShort: "Cards", layoutTabsShort: "Category Tabs", allCategoriesTab: "All", iconSizeLabel: "Icon Size", sizeSm: "S", sizeMd: "M", sizeLg: "L", sizeXl: "XL", iconShapeLabel: "Icon Shape", shapeRounded: "Rounded", shapeCircle: "Circle", shapeSquare: "Square", shapePill: "Bar", gridColsLabel: "Desktop Columns", cardRowsLabel: "Rows Per Card", opacityLabel: "Card Opacity",
                 srcAll: "All", srcMicrosoft: "MS Bing", srcGoogle: "Google HD", srcHd: "4K Picks",
                 wpBing1: "MS·Glacier Fjord", wpBing2: "MS·Dune Dawn", wpGoogle1: "Google·Prism Light", wpGoogle2: "Google·Wild Valley",
                 wpHd1: "4K·Neon Night", wpHd2: "4K·Deep Aurora", wpHd3: "4K·Warm Sunset", wpHd4: "4K·Alpine Night",
@@ -1002,6 +1021,10 @@
             activeCategoryTab = 'all';
             localStorage.setItem('nav_layout_mode', 'cards');
             localStorage.setItem('nav_active_category_tab', 'all');
+            tabIconSize = 'lg';
+            tabIconShape = 'rounded';
+            localStorage.setItem('nav_tab_icon_size', 'lg');
+            localStorage.setItem('nav_tab_icon_shape', 'rounded');
             localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
             saveWeatherLocationConfig();
             saveAppearanceSettings();
@@ -1401,10 +1424,35 @@
             updateEditSwitchUI();
         }
 
-        // --- 5.5 分类展示模式切换（卡片分组视图 <-> 顶部Tab标签栏+方形磁贴视图） ---
+        // --- 5.5 分类展示模式切换（卡片分组视图 <-> 顶部Tab标签栏+纯图标/长条视图） ---
+        const TAB_ICON_SIZE_MAP = {
+            sm: { px: 36, textCls: 'text-[11px]', fontIconCls: 'text-base', gapCls: 'gap-x-5 gap-y-4', itemWidthCls: 'w-[68px]', pillPadCls: 'pl-1.5 pr-3 gap-2', pillIconPad: 'p-1' },
+            md: { px: 44, textCls: 'text-xs', fontIconCls: 'text-lg', gapCls: 'gap-x-6 gap-y-5', itemWidthCls: 'w-[78px]', pillPadCls: 'pl-1.5 pr-3.5 gap-2.5', pillIconPad: 'p-1' },
+            lg: { px: 52, textCls: 'text-xs sm:text-[13px]', fontIconCls: 'text-xl', gapCls: 'gap-x-7 gap-y-5', itemWidthCls: 'w-[86px]', pillPadCls: 'pl-2 pr-4 gap-2.5', pillIconPad: 'p-1.5' },
+            xl: { px: 64, textCls: 'text-sm', fontIconCls: 'text-2xl', gapCls: 'gap-x-8 gap-y-6', itemWidthCls: 'w-[98px]', pillPadCls: 'pl-2 pr-5 gap-3', pillIconPad: 'p-1.5' }
+        };
+
         function setNavLayoutMode(mode) {
             navLayoutMode = mode === 'tabs' ? 'tabs' : 'cards';
             localStorage.setItem('nav_layout_mode', navLayoutMode);
+            syncNavLayoutUI();
+            renderTabbedCategoryView();
+            syncCurrentUserSnapshot();
+        }
+
+        function setTabIconSize(sizeKey) {
+            if (!VALID_ICON_SIZES.includes(sizeKey)) return;
+            tabIconSize = sizeKey;
+            localStorage.setItem('nav_tab_icon_size', tabIconSize);
+            syncNavLayoutUI();
+            renderTabbedCategoryView();
+            syncCurrentUserSnapshot();
+        }
+
+        function setTabIconShape(shapeKey) {
+            if (!VALID_ICON_SHAPES.includes(shapeKey)) return;
+            tabIconShape = shapeKey;
+            localStorage.setItem('nav_tab_icon_shape', tabIconShape);
             syncNavLayoutUI();
             renderTabbedCategoryView();
             syncCurrentUserSnapshot();
@@ -1422,6 +1470,7 @@
             const cardsGrid = document.getElementById('main-nav-grid');
             const tabbedBox = document.getElementById('tabbed-nav-container');
             const colsSetting = document.getElementById('cards-only-cols-setting');
+            const iconSettings = document.getElementById('tabs-only-icon-settings');
             const badge = document.getElementById('nav-layout-mode-badge');
 
             if (cardsGrid) cardsGrid.classList.toggle('hidden', isTabs);
@@ -1430,21 +1479,58 @@
                 colsSetting.classList.toggle('opacity-40', isTabs);
                 colsSetting.classList.toggle('pointer-events-none', isTabs);
             }
+            if (iconSettings) {
+                iconSettings.classList.toggle('opacity-40', !isTabs);
+                iconSettings.classList.toggle('pointer-events-none', !isTabs);
+            }
             if (badge) badge.innerText = isTabs ? t('layoutTabsShort') : t('layoutCardsShort');
 
-            const pairs = [
+            [
                 ['layout-btn-cards', !isTabs],
-                ['layout-btn-tabs', isTabs],
-                ['quick-mode-cards', !isTabs],
-                ['quick-mode-tabs', isTabs]
-            ];
-            pairs.forEach(([id, active]) => {
+                ['layout-btn-tabs', isTabs]
+            ].forEach(([id, active]) => {
                 const btn = document.getElementById(id);
                 if (!btn) return;
                 btn.classList.toggle('bg-indigo-600', active);
                 btn.classList.toggle('text-white', active);
                 btn.classList.toggle('text-slate-300', !active);
             });
+
+            // 同步图标大小按钮高亮与数值标签
+            const sizeMeta = TAB_ICON_SIZE_MAP[tabIconSize] || TAB_ICON_SIZE_MAP.lg;
+            const sizeLabelMap = { sm: t('sizeSm'), md: t('sizeMd'), lg: t('sizeLg'), xl: t('sizeXl') };
+            const sizeValEl = document.getElementById('icon-size-val');
+            if (sizeValEl) sizeValEl.innerText = `${sizeLabelMap[tabIconSize]} (${sizeMeta.px}px)`;
+
+            document.querySelectorAll('.icon-size-opt').forEach(btn => {
+                const active = btn.getAttribute('data-icon-size') === tabIconSize;
+                btn.classList.toggle('bg-indigo-600', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('font-semibold', active);
+                btn.classList.toggle('bg-slate-800', !active);
+                btn.classList.toggle('text-slate-300', !active);
+            });
+
+            // 同步图标形状按钮高亮与数值标签
+            const shapeLabelMap = { rounded: t('shapeRounded'), circle: t('shapeCircle'), square: t('shapeSquare'), pill: t('shapePill') };
+            const shapeValEl = document.getElementById('icon-shape-val');
+            if (shapeValEl) shapeValEl.innerText = shapeLabelMap[tabIconShape] || t('shapeRounded');
+
+            document.querySelectorAll('.icon-shape-opt').forEach(btn => {
+                const active = btn.getAttribute('data-icon-shape') === tabIconShape;
+                btn.classList.toggle('bg-indigo-600', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('font-semibold', active);
+                btn.classList.toggle('bg-slate-800', !active);
+                btn.classList.toggle('text-slate-300', !active);
+            });
+        }
+
+        function getTabShapeRadiusClass(shape) {
+            if (shape === 'circle') return 'rounded-full';
+            if (shape === 'square') return 'rounded-lg';
+            if (shape === 'pill') return 'rounded-full';
+            return 'rounded-2xl';
         }
 
         function renderTabbedCategoryView() {
@@ -1454,6 +1540,9 @@
 
             const secs = cloudConfig.dynamicSections || [];
             const isEditMode = localStorage.getItem('nav_edit_mode') === 'true';
+            const sizeMeta = TAB_ICON_SIZE_MAP[tabIconSize] || TAB_ICON_SIZE_MAP.lg;
+            const isPillBar = tabIconShape === 'pill';
+            const shapeRadiusCls = getTabShapeRadiusClass(tabIconShape);
 
             if (activeCategoryTab !== 'all' && !secs.some(s => s.id === activeCategoryTab)) {
                 activeCategoryTab = 'all';
@@ -1509,6 +1598,10 @@
                 }
             }
 
+            gridEl.className = isPillBar
+                ? 'flex flex-wrap items-center justify-center gap-3 px-2'
+                : `flex flex-wrap items-start justify-center ${sizeMeta.gapCls} px-2`;
+
             if (displayItems.length === 0 && !isEditMode) {
                 gridEl.innerHTML = `<div class="w-full text-center text-xs text-slate-300/70 py-10">${escapeHtml(t('noCloudLinks'))}</div>`;
                 return;
@@ -1528,53 +1621,81 @@
                 } catch (e) {}
 
                 const finalImgSrc = customIconUrl || autoFaviconUrl;
+                const innerIconPx = isPillBar ? Math.max(24, sizeMeta.px - 10) : sizeMeta.px;
+                const iconRadiusCls = isPillBar ? 'rounded-full' : shapeRadiusCls;
+                const iconBoxStyle = `width:${innerIconPx}px;height:${innerIconPx}px;`;
+                const iconPadCls = isPillBar ? sizeMeta.pillIconPad : (sizeMeta.px <= 36 ? 'p-1.5' : 'p-2');
+
                 let iconBadgeHtml = '';
                 if (finalImgSrc) {
                     const fallbackType = matchedPreset ? 'fa' : 'char';
                     const fallbackPayload = matchedPreset ? `${matchedPreset.iconClass} ${matchedPreset.color}` : rawName;
                     iconBadgeHtml = `
-                        <div class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center overflow-hidden p-1.5">
-                            <img src="${escapeHtml(finalImgSrc)}" draggable="false" onerror="handleLinkIconFallback(this, '${escapeHtml(fallbackType)}', '${escapeHtml(fallbackPayload)}')" class="w-full h-full object-contain rounded-md" alt="${displayName}" />
+                        <div style="${iconBoxStyle}" class="${iconRadiusCls} bg-white/95 shadow-md flex items-center justify-center overflow-hidden ${iconPadCls} shrink-0">
+                            <img src="${escapeHtml(finalImgSrc)}" draggable="false" onerror="handleLinkIconFallback(this, '${escapeHtml(fallbackType)}', '${escapeHtml(fallbackPayload)}')" class="w-full h-full object-contain ${isPillBar ? 'rounded-full' : ''}" alt="${displayName}" />
                         </div>
                     `;
                 } else if (matchedPreset) {
                     iconBadgeHtml = `
-                        <div class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-lg ${escapeHtml(matchedPreset.color)}">
+                        <div style="${iconBoxStyle}" class="${iconRadiusCls} bg-white/95 shadow-md flex items-center justify-center ${sizeMeta.fontIconCls} ${escapeHtml(matchedPreset.color)} shrink-0">
                             <i class="${escapeHtml(matchedPreset.iconClass)}"></i>
                         </div>
                     `;
                 } else {
                     iconBadgeHtml = `
-                        <div class="w-10 h-10 rounded-xl bg-white text-indigo-600 shadow-sm flex items-center justify-center font-bold text-base">
+                        <div style="${iconBoxStyle}" class="${iconRadiusCls} bg-white/95 text-indigo-600 shadow-md flex items-center justify-center font-bold ${sizeMeta.fontIconCls} shrink-0">
                             ${escapeHtml(rawName.charAt(0).toUpperCase())}
                         </div>
                     `;
                 }
 
                 const editOverlay = isEditMode ? `
-                    <div class="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-20">
-                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('edit-link', '${escapeHtml(secId)}', ${idx})" class="w-5 h-5 rounded bg-slate-900/85 hover:bg-sky-600 text-sky-300 hover:text-white text-[10px] flex items-center justify-center cursor-pointer" title="编辑"><i class="fas fa-pen"></i></button>
-                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); deleteLinkByIndex('${escapeHtml(secId)}', ${idx})" class="w-5 h-5 rounded bg-slate-900/85 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px] flex items-center justify-center cursor-pointer" title="删除"><i class="fas fa-trash"></i></button>
+                    <div class="absolute -top-1.5 -right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('edit-link', '${escapeHtml(secId)}', ${idx})" class="w-5 h-5 rounded-full bg-slate-900/90 hover:bg-sky-600 text-sky-300 hover:text-white text-[10px] flex items-center justify-center shadow cursor-pointer" title="编辑"><i class="fas fa-pen"></i></button>
+                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); deleteLinkByIndex('${escapeHtml(secId)}', ${idx})" class="w-5 h-5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px] flex items-center justify-center shadow cursor-pointer" title="删除"><i class="fas fa-trash"></i></button>
                     </div>
                 ` : '';
 
+                // 模式 A：横向长条样式（高度与图标完全一致，左图标 + 右网站名）
+                if (isPillBar) {
+                    return `
+                        <div class="group relative inline-flex items-center">
+                            ${editOverlay}
+                            <a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="height:${sizeMeta.px}px;" class="inline-flex items-center ${sizeMeta.pillPadCls} rounded-full glass-card border border-white/15 hover:border-sky-400/60 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 max-w-[220px]">
+                                ${iconBadgeHtml}
+                                <span class="${sizeMeta.textCls} font-medium tracking-tight truncate">${displayName}</span>
+                            </a>
+                        </div>
+                    `;
+                }
+
+                // 模式 B：纯网页图标模式（去除外层方形磁贴底座，仅保留图标与下方网站标题）
                 return `
-                    <div class="group relative w-[98px] h-[94px] sm:w-[106px] sm:h-[98px] rounded-xl glass-card border border-white/15 hover:border-sky-400/50 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 flex flex-col items-center justify-center p-2">
+                    <div class="group relative ${sizeMeta.itemWidthCls} flex flex-col items-center">
                         ${editOverlay}
-                        <a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="w-full h-full flex flex-col items-center justify-center gap-2 text-center">
-                            ${iconBadgeHtml}
-                            <span class="text-xs font-medium tracking-tight truncate w-full px-1">${displayName}</span>
+                        <a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="w-full flex flex-col items-center gap-2 text-center group-hover:-translate-y-1 transition-transform duration-200">
+                            <div class="transition-transform duration-200 group-hover:scale-105">
+                                ${iconBadgeHtml}
+                            </div>
+                            <span class="${sizeMeta.textCls} font-medium tracking-tight truncate w-full px-0.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]">${displayName}</span>
                         </a>
                     </div>
                 `;
             }).join('');
 
-            const addTileHtml = isEditMode ? `
-                <button type="button" onclick="openModal('add-link', '${escapeHtml(activeCategoryTab === 'all' ? (secs[0]?.id || '') : activeCategoryTab)}')" class="w-[98px] h-[94px] sm:w-[106px] sm:h-[98px] rounded-xl glass-card border-2 border-dashed border-slate-400/35 hover:border-indigo-400/70 text-slate-300 hover:text-indigo-300 transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer">
-                    <i class="fas fa-plus text-lg"></i>
-                    <span class="text-[11px] font-medium">${escapeHtml(t('addCloud'))}</span>
+            const addTileHtml = isEditMode ? (isPillBar ? `
+                <button type="button" onclick="openModal('add-link', '${escapeHtml(activeCategoryTab === 'all' ? (secs[0]?.id || '') : activeCategoryTab)}')" style="height:${sizeMeta.px}px;" class="inline-flex items-center gap-2 px-4 rounded-full border border-dashed border-slate-400/50 hover:border-indigo-400 text-slate-200 hover:text-indigo-300 transition-all cursor-pointer">
+                    <i class="fas fa-plus text-xs"></i>
+                    <span class="${sizeMeta.textCls} font-medium">${escapeHtml(t('addCloud'))}</span>
                 </button>
-            ` : '';
+            ` : `
+                <button type="button" onclick="openModal('add-link', '${escapeHtml(activeCategoryTab === 'all' ? (secs[0]?.id || '') : activeCategoryTab)}')" class="${sizeMeta.itemWidthCls} flex flex-col items-center gap-2 text-slate-200 hover:text-indigo-300 transition-all cursor-pointer">
+                    <div style="width:${sizeMeta.px}px;height:${sizeMeta.px}px;" class="${shapeRadiusCls} border-2 border-dashed border-slate-400/50 hover:border-indigo-400 bg-slate-900/25 flex items-center justify-center">
+                        <i class="fas fa-plus ${sizeMeta.fontIconCls}"></i>
+                    </div>
+                    <span class="${sizeMeta.textCls} font-medium drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]">${escapeHtml(t('addCloud'))}</span>
+                </button>
+            `) : '';
 
             gridEl.innerHTML = tilesHtml + addTileHtml;
         }
@@ -2311,6 +2432,8 @@
                 weatherLocationConfig: Object.assign({}, DEFAULT_WEATHER_LOCATION, weatherLocationConfig),
                 navLayoutMode: navLayoutMode,
                 activeCategoryTab: activeCategoryTab,
+                tabIconSize: tabIconSize,
+                tabIconShape: tabIconShape,
                 appearanceSettings: Object.assign({}, DEFAULT_APPEARANCE, appearanceSettings),
                 updatedAt: new Date().toISOString()
             };
@@ -2334,6 +2457,14 @@
             if (typeof snap.activeCategoryTab === 'string') {
                 activeCategoryTab = snap.activeCategoryTab;
                 localStorage.setItem('nav_active_category_tab', activeCategoryTab);
+            }
+            if (VALID_ICON_SIZES.includes(snap.tabIconSize)) {
+                tabIconSize = snap.tabIconSize;
+                localStorage.setItem('nav_tab_icon_size', tabIconSize);
+            }
+            if (VALID_ICON_SHAPES.includes(snap.tabIconShape)) {
+                tabIconShape = snap.tabIconShape;
+                localStorage.setItem('nav_tab_icon_shape', tabIconShape);
             }
             if (snap.weatherLocationConfig && typeof snap.weatherLocationConfig === 'object') {
                 weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION, snap.weatherLocationConfig);
