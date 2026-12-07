@@ -60,7 +60,7 @@
         }
 
         body, .glass-card, .glass-input {
-            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: background-color 0.35s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
         }
 
         .dragging {
@@ -84,366 +84,339 @@
 </head>
 <body class="theme-dark font-sans antialiased selection:bg-indigo-500 selection:text-white">
 
-    <!-- 详细设置菜单浮窗（分标签页轻量架构） -->
+    <!-- 顶部快捷状态条（编辑模式指示 / 快捷键提示） -->
+    <div class="fixed top-5 left-5 z-[140] hidden md:flex items-center gap-2">
+        <button type="button" id="quick-edit-pill" onclick="toggleEditMode()" class="hidden px-3 py-1.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-medium shadow-lg cursor-pointer items-center gap-1.5 transition-all" title="快捷键 Alt + E">
+            <i class="fas fa-pen-to-square"></i>
+            <span>编辑模式已开启</span>
+        </button>
+        <span class="px-2.5 py-1 rounded-xl glass-card text-[11px] text-slate-400 select-none">
+            <kbd class="text-slate-200 font-mono">/</kbd> 搜索 · <kbd class="text-slate-200 font-mono">Alt+E</kbd> 编辑 · <kbd class="text-slate-200 font-mono">Alt+,</kbd> 设置
+        </span>
+    </div>
+
+    <!-- 详细设置菜单浮窗 -->
     <div class="fixed top-5 right-5 z-[150]">
-        <button type="button" aria-label="详细设置" onclick="toggleThemeMenu(event)" class="h-10 px-3.5 rounded-xl glass-card flex items-center gap-2 text-slate-300 hover:text-indigo-400 hover:scale-105 active:scale-95 transition-all shadow-lg cursor-pointer" title="详细设置 (Alt+,)">
+        <button type="button" aria-label="详细设置" onclick="toggleThemeMenu(event)" class="h-10 px-3.5 rounded-xl glass-card flex items-center gap-2 text-slate-300 hover:text-indigo-400 hover:scale-105 active:scale-95 transition-all shadow-lg cursor-pointer" title="详细设置 (Alt + ,)">
             <i id="theme-icon" class="fas fa-sliders-h text-sm"></i>
             <span class="text-xs font-medium hidden sm:inline" data-i18n="settingsBtn">设置</span>
         </button>
 
-        <div id="theme-panel" class="fixed sm:absolute right-4 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[85vh] flex flex-col bg-slate-900/95 border border-slate-700/80 rounded-2xl shadow-2xl hidden backdrop-blur-xl z-[160] text-slate-100 overflow-hidden" onclick="event.stopPropagation()">
-            <!-- 顶部标题 + 快捷编辑开关 + 恢复默认 -->
-            <div class="px-4 pt-3.5 pb-2.5 border-b border-slate-800 space-y-2.5 shrink-0">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold tracking-wide text-indigo-400 flex items-center gap-1.5">
-                        <i class="fas fa-sliders-h"></i> <span data-i18n="settingsTitle">外观、模块与编辑设置</span>
-                    </span>
-                    <div class="flex items-center gap-2.5">
-                        <button type="button" id="edit-mode-toggle" onclick="toggleEditMode()" class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700/80 flex items-center gap-1.5 text-[11px] font-medium text-slate-300 hover:text-indigo-300 transition-all cursor-pointer select-none" title="快捷键 Alt+E">
-                            <span id="edit-switch-track" class="w-7 h-3.5 rounded-full bg-slate-700/80 relative inline-flex items-center transition-colors p-0.5">
-                                <span id="edit-switch-knob" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-transform transform translate-x-0"></span>
-                            </span>
-                            <span id="edit-switch-label" data-i18n="editModeOff">编辑：关</span>
-                        </button>
-                        <button type="button" onclick="resetAppearanceSettings()" class="text-[11px] text-slate-400 hover:text-amber-400 transition-colors cursor-pointer" data-i18n="resetAll">恢复默认</button>
-                    </div>
-                </div>
-
-                <!-- 3 个功能分页按钮 -->
-                <div class="grid grid-cols-3 gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
-                    <button type="button" data-settings-tab="appearance" onclick="switchSettingsTab('appearance')" class="settings-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white cursor-pointer transition-colors flex items-center justify-center gap-1.5">
-                        <i class="fas fa-palette text-[10px]"></i>
-                        <span data-i18n="tabAppearance">布局与壁纸</span>
-                    </button>
-                    <button type="button" data-settings-tab="modules" onclick="switchSettingsTab('modules')" class="settings-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-slate-200 cursor-pointer transition-colors flex items-center justify-center gap-1.5">
-                        <i class="fas fa-cubes text-[10px]"></i>
-                        <span data-i18n="tabModules">模块与天气</span>
-                    </button>
-                    <button type="button" data-settings-tab="manage" onclick="switchSettingsTab('manage')" class="settings-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-slate-200 cursor-pointer transition-colors flex items-center justify-center gap-1.5">
-                        <i class="fas fa-folder-open text-[10px]"></i>
-                        <span data-i18n="tabManage">分类与账号</span>
-                    </button>
-                </div>
+        <div id="theme-panel" class="fixed sm:absolute right-4 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[86vh] overflow-y-auto bg-slate-900/95 border border-slate-700/80 rounded-2xl shadow-2xl hidden backdrop-blur-xl p-4 space-y-3.5 z-[160] text-slate-100" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <span class="text-xs font-bold tracking-wide text-indigo-400 flex items-center gap-1.5">
+                    <i class="fas fa-sliders-h"></i> <span data-i18n="settingsTitle">外观、模块与编辑设置</span>
+                </span>
+                <button type="button" onclick="resetAppearanceSettings()" class="text-[11px] text-slate-400 hover:text-amber-400 transition-colors cursor-pointer" data-i18n="resetAll">恢复默认</button>
             </div>
 
-            <!-- 滚动内容区 -->
-            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+            <!-- 顶部 3 选项卡分页 -->
+            <div class="grid grid-cols-3 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+                <button type="button" id="stab-layout" onclick="setSettingsTab('layout')" class="stab-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white cursor-pointer transition-colors">
+                    <i class="fas fa-palette mr-1"></i>布局与外观
+                </button>
+                <button type="button" id="stab-modules" onclick="setSettingsTab('modules')" class="stab-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-slate-200 cursor-pointer transition-colors">
+                    <i class="fas fa-cloud-sun mr-1"></i>模块与天气
+                </button>
+                <button type="button" id="stab-manage" onclick="setSettingsTab('manage')" class="stab-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-slate-200 cursor-pointer transition-colors">
+                    <i class="fas fa-folder-open mr-1"></i>分类与账号
+                </button>
+            </div>
 
-                <!-- TAB 1: 布局与壁纸（动态按视图模式隐藏无关选项 + 联网随机壁纸 + 缩略图预览） -->
-                <div id="settings-pane-appearance" class="space-y-3.5">
-                    <div class="space-y-1.5">
-                        <div class="flex justify-between text-[11px] text-slate-400">
-                            <span data-i18n="navLayoutModeLabel">分类展示模式</span>
-                            <span id="nav-layout-mode-badge" class="text-indigo-400 font-semibold">卡片分组</span>
+            <!-- Tab 1: 布局与外观 -->
+            <div id="spanel-layout" class="space-y-3">
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span data-i18n="navLayoutModeLabel">分类展示模式</span>
+                        <span id="nav-layout-mode-badge" class="text-indigo-400 font-semibold">卡片分组</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/70">
+                        <button type="button" id="layout-btn-cards" onclick="setNavLayoutMode('cards')" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white cursor-pointer transition-colors flex items-center justify-center gap-1.5">
+                            <i class="fas fa-th-large text-[11px]"></i>
+                            <span data-i18n="layoutCards">卡片分组视图</span>
+                        </button>
+                        <button type="button" id="layout-btn-tabs" onclick="setNavLayoutMode('tabs')" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-700/70 cursor-pointer transition-colors flex items-center justify-center gap-1.5">
+                            <i class="fas fa-stream text-[11px]"></i>
+                            <span data-i18n="layoutTabs">分类标签栏视图</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 分类标签栏模式专属：图标大小与形状（动态隐藏） -->
+                <div id="tabs-only-icon-settings" class="hidden space-y-2.5 p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60">
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+                            <span data-i18n="iconSizeLabel">图标大小</span>
+                            <span id="icon-size-val" class="text-indigo-400 font-semibold">大 (52px)</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/70">
-                            <button type="button" id="layout-btn-cards" onclick="setNavLayoutMode('cards')" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white cursor-pointer transition-colors flex items-center justify-center gap-1.5">
-                                <i class="fas fa-th-large text-[11px]"></i>
-                                <span data-i18n="layoutCards">卡片分组视图</span>
-                            </button>
-                            <button type="button" id="layout-btn-tabs" onclick="setNavLayoutMode('tabs')" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-700/70 cursor-pointer transition-colors flex items-center justify-center gap-1.5">
-                                <i class="fas fa-stream text-[11px]"></i>
-                                <span data-i18n="layoutTabs">分类标签栏视图</span>
-                            </button>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" data-icon-size="sm" onclick="setTabIconSize('sm')" class="icon-size-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="sizeSm">小</button>
+                            <button type="button" data-icon-size="md" onclick="setTabIconSize('md')" class="icon-size-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="sizeMd">中</button>
+                            <button type="button" data-icon-size="lg" onclick="setTabIconSize('lg')" class="icon-size-opt py-1 rounded-lg bg-indigo-600 text-xs text-white font-semibold cursor-pointer" data-i18n="sizeLg">大</button>
+                            <button type="button" data-icon-size="xl" onclick="setTabIconSize('xl')" class="icon-size-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="sizeXl">特大</button>
                         </div>
                     </div>
 
-                    <!-- 标签栏模式专属选项（卡片模式下自动折叠隐藏） -->
-                    <div id="tabs-only-icon-settings" class="hidden space-y-2.5 p-2.5 rounded-xl bg-slate-800/65 border border-slate-700/60">
-                        <div>
-                            <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
-                                <span data-i18n="iconSizeLabel">图标大小</span>
-                                <span id="icon-size-val" class="text-indigo-400 font-semibold">大 (52px)</span>
-                            </div>
-                            <div class="grid grid-cols-4 gap-1.5">
-                                <button type="button" data-icon-size="sm" onclick="setTabIconSize('sm')" class="icon-size-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="sizeSm">小</button>
-                                <button type="button" data-icon-size="md" onclick="setTabIconSize('md')" class="icon-size-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="sizeMd">中</button>
-                                <button type="button" data-icon-size="lg" onclick="setTabIconSize('lg')" class="icon-size-opt py-1 rounded-lg bg-indigo-600 text-xs text-white font-semibold cursor-pointer" data-i18n="sizeLg">大</button>
-                                <button type="button" data-icon-size="xl" onclick="setTabIconSize('xl')" class="icon-size-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="sizeXl">特大</button>
-                            </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+                            <span data-i18n="iconShapeLabel">图标形状</span>
+                            <span id="icon-shape-val" class="text-indigo-400 font-semibold">圆角</span>
                         </div>
-
-                        <div>
-                            <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
-                                <span data-i18n="iconShapeLabel">图标形状</span>
-                                <span id="icon-shape-val" class="text-indigo-400 font-semibold">圆角</span>
-                            </div>
-                            <div class="grid grid-cols-4 gap-1.5">
-                                <button type="button" data-icon-shape="rounded" onclick="setTabIconShape('rounded')" class="icon-shape-opt py-1 rounded-lg bg-indigo-600 text-xs text-white font-semibold cursor-pointer" data-i18n="shapeRounded">圆角</button>
-                                <button type="button" data-icon-shape="circle" onclick="setTabIconShape('circle')" class="icon-shape-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="shapeCircle">圆形</button>
-                                <button type="button" data-icon-shape="square" onclick="setTabIconShape('square')" class="icon-shape-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="shapeSquare">方形</button>
-                                <button type="button" data-icon-shape="pill" onclick="setTabIconShape('pill')" class="icon-shape-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="shapePill">长条</button>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
-                                <span data-i18n="tabColsLabel">展示列数 (长条/磁贴)</span>
-                                <span id="tab-cols-val" class="text-indigo-400 font-semibold">自动</span>
-                            </div>
-                            <div class="grid grid-cols-6 gap-1" id="tab-cols-options">
-                                <button type="button" data-tab-cols="auto" onclick="setTabCols('auto')" class="tab-cols-opt py-1 rounded-lg bg-indigo-600 text-[11px] text-white font-semibold cursor-pointer" data-i18n="colsAuto">自动</button>
-                                <button type="button" data-tab-cols="6" onclick="setTabCols(6)" class="tab-cols-opt py-1 rounded-lg bg-slate-800 text-[11px] text-slate-300 hover:bg-slate-700 cursor-pointer">6</button>
-                                <button type="button" data-tab-cols="7" onclick="setTabCols(7)" class="tab-cols-opt py-1 rounded-lg bg-slate-800 text-[11px] text-slate-300 hover:bg-slate-700 cursor-pointer">7</button>
-                                <button type="button" data-tab-cols="8" onclick="setTabCols(8)" class="tab-cols-opt py-1 rounded-lg bg-slate-800 text-[11px] text-slate-300 hover:bg-slate-700 cursor-pointer">8</button>
-                                <button type="button" data-tab-cols="9" onclick="setTabCols(9)" class="tab-cols-opt py-1 rounded-lg bg-slate-800 text-[11px] text-slate-300 hover:bg-slate-700 cursor-pointer">9</button>
-                                <button type="button" data-tab-cols="10" onclick="setTabCols(10)" class="tab-cols-opt py-1 rounded-lg bg-slate-800 text-[11px] text-slate-300 hover:bg-slate-700 cursor-pointer">10</button>
-                            </div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" data-icon-shape="rounded" onclick="setTabIconShape('rounded')" class="icon-shape-opt py-1 rounded-lg bg-indigo-600 text-xs text-white font-semibold cursor-pointer" data-i18n="shapeRounded">圆角</button>
+                            <button type="button" data-icon-shape="circle" onclick="setTabIconShape('circle')" class="icon-shape-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="shapeCircle">圆形</button>
+                            <button type="button" data-icon-shape="square" onclick="setTabIconShape('square')" class="icon-shape-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="shapeSquare">方形</button>
+                            <button type="button" data-icon-shape="pill" onclick="setTabIconShape('pill')" class="icon-shape-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer" data-i18n="shapePill">长条</button>
                         </div>
                     </div>
+                </div>
 
-                    <!-- 卡片分组专属选项（标签栏模式下自动折叠隐藏） -->
-                    <div id="cards-only-cols-setting" class="space-y-3 p-2.5 rounded-xl bg-slate-800/65 border border-slate-700/60">
-                        <div>
-                            <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
-                                <span data-i18n="gridColsLabel">大屏分类列数</span>
-                                <span id="grid-cols-val" class="text-indigo-400 font-semibold">4 列</span>
-                            </div>
-                            <div class="grid grid-cols-5 gap-1.5" id="grid-cols-options">
-                                <button type="button" data-cols="2" onclick="setGridCols(2)" class="cols-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer">2</button>
-                                <button type="button" data-cols="3" onclick="setGridCols(3)" class="cols-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer">3</button>
-                                <button type="button" data-cols="4" onclick="setGridCols(4)" class="cols-opt py-1 rounded-lg bg-indigo-600 text-xs text-white font-semibold cursor-pointer">4</button>
-                                <button type="button" data-cols="5" onclick="setGridCols(5)" class="cols-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer">5</button>
-                                <button type="button" data-cols="6" onclick="setGridCols(6)" class="cols-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer">6</button>
-                            </div>
+                <!-- 卡片分组模式专属：大屏列数与每卡折叠行数（动态隐藏） -->
+                <div id="cards-only-layout-settings" class="space-y-3 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+                            <span data-i18n="gridColsLabel">大屏分类列数</span>
+                            <span id="grid-cols-val" class="text-indigo-400 font-semibold">4 列</span>
                         </div>
-
-                        <div>
-                            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-                                <span data-i18n="cardRowsLabel">每卡折叠行数 (超出折叠)</span>
-                                <span id="card-rows-val" class="text-indigo-400 font-semibold">3 行</span>
-                            </div>
-                            <input type="range" id="card-rows-slider" min="1" max="8" step="1" value="3" oninput="setCardMaxRows(this.value)" class="w-full accent-indigo-500 cursor-pointer">
+                        <div class="grid grid-cols-5 gap-1.5" id="grid-cols-options">
+                            <button type="button" data-cols="2" onclick="setGridCols(2)" class="cols-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer">2</button>
+                            <button type="button" data-cols="3" onclick="setGridCols(3)" class="cols-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer">3</button>
+                            <button type="button" data-cols="4" onclick="setGridCols(4)" class="cols-opt py-1 rounded-lg bg-indigo-600 text-xs text-white font-semibold cursor-pointer">4</button>
+                            <button type="button" data-cols="5" onclick="setGridCols(5)" class="cols-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer">5</button>
+                            <button type="button" data-cols="6" onclick="setGridCols(6)" class="cols-opt py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700 cursor-pointer">6</button>
                         </div>
                     </div>
 
                     <div>
                         <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-                            <span data-i18n="opacityLabel">卡片背景透明度</span>
-                            <span id="opacity-val" class="text-indigo-400 font-semibold">45.0%</span>
+                            <span data-i18n="cardRowsLabel">每卡折叠行数 (超出折叠)</span>
+                            <span id="card-rows-val" class="text-indigo-400 font-semibold">3 行</span>
                         </div>
-                        <input type="range" id="opacity-slider" min="0" max="95" step="5" value="45" oninput="setCardOpacity(this.value)" class="w-full accent-indigo-500 cursor-pointer">
+                        <input type="range" id="card-rows-slider" min="1" max="8" step="1" value="3" oninput="setCardMaxRows(this.value)" class="w-full accent-indigo-500 cursor-pointer">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                        <span data-i18n="opacityLabel">卡片背景透明度</span>
+                        <span id="opacity-val" class="text-indigo-400 font-semibold">45.0%</span>
+                    </div>
+                    <input type="range" id="opacity-slider" min="0" max="95" step="5" value="45" oninput="setCardOpacity(this.value)" class="w-full accent-indigo-500 cursor-pointer">
+                </div>
+
+                <!-- 多图源 + 联网随机壁纸 -->
+                <div class="space-y-2.5 border-t border-slate-800 pt-3">
+                    <div class="flex justify-between items-center">
+                        <label class="text-[11px] text-slate-300 font-bold" data-i18n="bgTitle">底纸 / 壁纸选择</label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="fetchOnlineRandomWallpaper()" class="text-[10px] px-2 py-0.5 rounded bg-sky-600/25 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30 cursor-pointer transition-colors">
+                                <i class="fas fa-wand-magic-sparkles mr-1"></i>联网换一张
+                            </button>
+                            <button type="button" onclick="clearCustomBg()" id="clear-bg-btn" class="text-[10px] text-red-400 hover:underline hidden cursor-pointer" data-i18n="clearBg">清除壁纸</button>
+                        </div>
                     </div>
 
-                    <!-- 在线动态壁纸库 + 换一批 + 每日一图 -->
-                    <div class="space-y-2.5 pt-2 border-t border-slate-800">
-                        <div class="flex justify-between items-center gap-1.5">
-                            <label class="text-[11px] text-slate-300 font-bold flex items-center gap-1.5">
-                                <i class="fas fa-image text-indigo-400"></i>
-                                <span data-i18n="bgTitle">联网壁纸与底纸</span>
-                            </label>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" id="refresh-online-wp-btn" onclick="refreshOnlineWallpapers()" class="px-2 py-0.5 rounded-md bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30 text-[10px] cursor-pointer transition-colors flex items-center gap-1" title="从在线图库拉取新壁纸">
-                                    <i class="fas fa-sync-alt text-[9px]"></i><span data-i18n="wpRefresh">换一批</span>
-                                </button>
-                                <button type="button" onclick="applyRandomOnlineWallpaper()" class="px-2 py-0.5 rounded-md bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[10px] cursor-pointer transition-colors" data-i18n="wpRandom">随机一张</button>
-                                <button type="button" onclick="clearCustomBg()" id="clear-bg-btn" class="text-[10px] text-red-400 hover:underline hidden cursor-pointer" data-i18n="clearBg">清除</button>
-                            </div>
-                        </div>
+                    <div class="flex gap-1 bg-slate-800/80 p-1 rounded-xl" id="wallpaper-source-tabs">
+                        <button type="button" data-source="all" onclick="setWallpaperSource('all')" class="wp-src-tab flex-1 py-1 rounded-lg text-[10px] font-semibold bg-indigo-600 text-white cursor-pointer transition-colors" data-i18n="srcAll">全部</button>
+                        <button type="button" data-source="microsoft" onclick="setWallpaperSource('microsoft')" class="wp-src-tab flex-1 py-1 rounded-lg text-[10px] font-semibold text-slate-300 hover:bg-slate-700/70 cursor-pointer transition-colors" data-i18n="srcMicrosoft">微软 Bing</button>
+                        <button type="button" data-source="google" onclick="setWallpaperSource('google')" class="wp-src-tab flex-1 py-1 rounded-lg text-[10px] font-semibold text-slate-300 hover:bg-slate-700/70 cursor-pointer transition-colors" data-i18n="srcGoogle">谷歌高清</button>
+                        <button type="button" data-source="hd" onclick="setWallpaperSource('hd')" class="wp-src-tab flex-1 py-1 rounded-lg text-[10px] font-semibold text-slate-300 hover:bg-slate-700/70 cursor-pointer transition-colors" data-i18n="srcHd">精选 4K</button>
+                    </div>
 
-                        <div class="flex gap-1 bg-slate-800/80 p-1 rounded-xl" id="wallpaper-source-tabs">
-                            <button type="button" data-source="all" onclick="setWallpaperSource('all')" class="wp-src-tab flex-1 py-1 rounded-lg text-[10px] font-semibold bg-indigo-600 text-white cursor-pointer transition-colors" data-i18n="srcAll">全部</button>
-                            <button type="button" data-source="bing" onclick="setWallpaperSource('bing')" class="wp-src-tab flex-1 py-1 rounded-lg text-[10px] font-semibold text-slate-300 hover:bg-slate-700/70 cursor-pointer transition-colors" data-i18n="srcBingLive">Bing 每日</button>
-                            <button type="button" data-source="nature" onclick="setWallpaperSource('nature')" class="wp-src-tab flex-1 py-1 rounded-lg text-[10px] font-semibold text-slate-300 hover:bg-slate-700/70 cursor-pointer transition-colors" data-i18n="srcNature">自然风景</button>
-                            <button type="button" data-source="abstract" onclick="setWallpaperSource('abstract')" class="wp-src-tab flex-1 py-1 rounded-lg text-[10px] font-semibold text-slate-300 hover:bg-slate-700/70 cursor-pointer transition-colors" data-i18n="srcAbstract">极简光影</button>
-                        </div>
+                    <div class="grid grid-cols-2 gap-2" id="wallpaper-presets"></div>
 
-                        <div class="grid grid-cols-2 gap-2" id="wallpaper-presets"></div>
-                        <div id="wp-online-status" class="text-[10px] text-slate-400 flex items-center justify-between">
-                            <span>支持在线实时拉取高分辨率壁纸</span>
-                            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-slate-300">
-                                <input type="checkbox" id="toggle-daily-auto-wp" onchange="toggleDailyAutoWallpaper(this.checked)" class="rounded accent-indigo-500 cursor-pointer">
-                                <span>每日自动换新</span>
-                            </label>
-                        </div>
+                    <div class="flex gap-1.5 pt-1">
+                        <input type="text" id="custom-bg-input" data-i18n-placeholder="bgInputPlace" placeholder="输入图片网址 https://..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <button type="button" onclick="applyCustomBg()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-indigo-500 cursor-pointer shrink-0" data-i18n="applyBtn">应用</button>
+                    </div>
+                </div>
+            </div>
 
+            <!-- Tab 2: 模块与天气 -->
+            <div id="spanel-modules" class="hidden space-y-3">
+                <div class="space-y-2">
+                    <div class="text-[11px] font-bold text-slate-300 flex items-center justify-between">
+                        <span data-i18n="modulesTitle">首页模块开关</span>
+                        <span class="text-[10px] font-normal text-slate-400" data-i18n="modulesHint">独立显隐控制</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
+                            <span class="flex items-center gap-1.5 text-slate-200"><i class="far fa-clock text-indigo-400"></i><span data-i18n="modClock">时间</span></span>
+                            <input type="checkbox" id="toggle-module-clock" checked onchange="setModuleVisibility('clock', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
+                        </label>
+                        <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
+                            <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-heading text-purple-400"></i><span data-i18n="modTitle">标题</span></span>
+                            <input type="checkbox" id="toggle-module-title" checked onchange="setModuleVisibility('title', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
+                        </label>
+                        <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
+                            <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-calendar-alt text-amber-400"></i><span data-i18n="modLunar">农历</span></span>
+                            <input type="checkbox" id="toggle-module-lunar" checked onchange="setModuleVisibility('lunar', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
+                        </label>
+                        <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
+                            <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-cloud-sun text-emerald-400"></i><span data-i18n="modWeather">天气功能</span></span>
+                            <input type="checkbox" id="toggle-module-weather" checked onchange="setModuleVisibility('weather', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
+                        </label>
+                        <label class="col-span-2 flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
+                            <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-search text-sky-400"></i><span data-i18n="modSearch">搜索</span></span>
+                            <input type="checkbox" id="toggle-module-search" checked onchange="setModuleVisibility('search', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-emerald-300 flex items-center gap-1.5">
+                            <i class="fas fa-map-marker-alt text-[11px]"></i>
+                            <span data-i18n="weatherCustomLocSwitch">自定义天气地点</span>
+                        </span>
+                        <input type="checkbox" id="toggle-weather-custom-location" onchange="toggleCustomWeatherLocation(this.checked)" class="rounded accent-emerald-500 cursor-pointer">
+                    </div>
+                    <div id="weather-custom-loc-panel" class="hidden space-y-1.5 pt-0.5">
                         <div class="flex gap-1.5">
-                            <input type="text" id="custom-bg-input" data-i18n-placeholder="bgInputPlace" placeholder="输入图片网址 https://..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
-                            <button type="button" onclick="applyCustomBg()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-indigo-500 cursor-pointer shrink-0" data-i18n="applyBtn">应用</button>
+                            <input type="text" id="weather-city-input" data-i18n-placeholder="weatherCityPlace" placeholder="输入城市名（如：北京、上海、Tokyo）" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCustomWeatherCity();}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                            <button type="button" onclick="applyCustomWeatherCity()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium cursor-pointer shrink-0 transition-colors" data-i18n="applyBtn">应用</button>
                         </div>
+                        <div id="weather-loc-status" class="text-[10px] text-slate-400">当前使用自动定位</div>
                     </div>
                 </div>
 
-                <!-- TAB 2: 模块与天气（组件开关 + 地点 + 语言 + 日夜色彩模式） -->
-                <div id="settings-pane-modules" class="hidden space-y-3.5">
-                    <div class="space-y-2">
-                        <div class="text-[11px] font-bold text-slate-300 flex items-center justify-between">
-                            <span data-i18n="modulesTitle">首页模块开关</span>
-                            <span class="text-[10px] font-normal text-slate-400" data-i18n="modulesHint">独立显隐控制</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                                <span class="flex items-center gap-1.5 text-slate-200"><i class="far fa-clock text-indigo-400"></i><span data-i18n="modClock">时间</span></span>
-                                <input type="checkbox" id="toggle-module-clock" checked onchange="setModuleVisibility('clock', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
-                            </label>
-                            <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                                <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-heading text-purple-400"></i><span data-i18n="modTitle">标题</span></span>
-                                <input type="checkbox" id="toggle-module-title" checked onchange="setModuleVisibility('title', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
-                            </label>
-                            <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                                <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-calendar-alt text-amber-400"></i><span data-i18n="modLunar">农历</span></span>
-                                <input type="checkbox" id="toggle-module-lunar" checked onchange="setModuleVisibility('lunar', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
-                            </label>
-                            <label class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                                <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-cloud-sun text-emerald-400"></i><span data-i18n="modWeather">天气功能</span></span>
-                                <input type="checkbox" id="toggle-module-weather" checked onchange="setModuleVisibility('weather', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
-                            </label>
-                            <label class="col-span-2 flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-800/90 border border-slate-700/70 text-xs cursor-pointer select-none">
-                                <span class="flex items-center gap-1.5 text-slate-200"><i class="fas fa-search text-sky-400"></i><span data-i18n="modSearch">搜索框 (快捷键 /)</span></span>
-                                <input type="checkbox" id="toggle-module-search" checked onchange="setModuleVisibility('search', this.checked)" class="rounded accent-indigo-500 cursor-pointer">
-                            </label>
+                <div class="space-y-2.5 border-t border-slate-800 pt-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-400" data-i18n="langTitle">语言 / Language</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" id="lang-btn-zh" onclick="setLanguage('zh')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer">中文</button>
+                            <button type="button" id="lang-btn-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer">EN</button>
                         </div>
                     </div>
 
-                    <!-- 天气地点自定义开关 -->
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-400" data-i18n="themeTitle">色彩模式</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="setBaseTheme('theme-light')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-1"><i class="fas fa-sun text-amber-400"></i> <span data-i18n="themeLight">日间</span></button>
+                            <button type="button" onclick="setBaseTheme('theme-dark')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-1"><i class="fas fa-moon text-indigo-400"></i> <span data-i18n="themeDark">夜间</span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: 分类与账号 -->
+            <div id="spanel-manage" class="hidden space-y-3">
+                <div class="flex items-center justify-between bg-slate-800/70 p-2.5 rounded-xl border border-slate-700/60">
+                    <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+                        <i class="fas fa-edit text-indigo-400"></i>
+                        <span id="settings-edit-mode-label">编辑模式：关</span>
+                    </span>
+                    <button type="button" id="edit-mode-toggle" onclick="toggleEditMode()" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-700/80 flex items-center gap-2 text-xs font-medium text-slate-300 hover:text-indigo-300 transition-all cursor-pointer select-none">
+                        <span id="edit-switch-track" class="w-8 h-4 rounded-full bg-slate-700/80 relative inline-flex items-center transition-colors p-0.5">
+                            <span id="edit-switch-knob" class="w-3 h-3 rounded-full bg-slate-300 transition-transform transform translate-x-0"></span>
+                        </span>
+                        <span id="edit-switch-label" data-i18n="editModeOff">编辑模式：关</span>
+                    </button>
+                </div>
+
+                <!-- 分类与标签详细编辑工作台 -->
+                <div class="space-y-2.5 border-b border-slate-800 pb-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
+                            <i class="fas fa-folder-plus"></i>
+                            <span>分类与标签编辑工作台</span>
+                        </span>
+                        <button type="button" onclick="openModal('add-section')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer transition-colors flex items-center gap-1">
+                            <i class="fas fa-plus text-[10px]"></i> 添加分类区域
+                        </button>
+                    </div>
+
                     <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-medium text-emerald-300 flex items-center gap-1.5">
-                                <i class="fas fa-map-marker-alt text-[11px]"></i>
-                                <span data-i18n="weatherCustomLocSwitch">自定义天气地点</span>
-                            </span>
-                            <input type="checkbox" id="toggle-weather-custom-location" onchange="toggleCustomWeatherLocation(this.checked)" class="rounded accent-emerald-500 cursor-pointer">
-                        </div>
-                        <div id="weather-custom-loc-panel" class="hidden space-y-1.5 pt-0.5">
-                            <div class="flex gap-1.5">
-                                <input type="text" id="weather-city-input" data-i18n-placeholder="weatherCityPlace" placeholder="输入城市名（如：北京、嘉兴、Tokyo）" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCustomWeatherCity();}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                                <button type="button" onclick="applyCustomWeatherCity()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium cursor-pointer shrink-0 transition-colors" data-i18n="applyBtn">应用</button>
-                            </div>
-                            <div id="weather-loc-status" class="text-[10px] text-slate-400">当前使用自动定位</div>
-                        </div>
-                    </div>
-
-                    <!-- 语言与日/夜间色彩模式 -->
-                    <div class="space-y-2.5 pt-2 border-t border-slate-800">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold text-slate-400" data-i18n="langTitle">语言 / Language</span>
-                            <div class="flex gap-1.5">
-                                <button type="button" id="lang-btn-zh" onclick="setLanguage('zh')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer">中文</button>
-                                <button type="button" id="lang-btn-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer">EN</button>
-                            </div>
+                            <label for="settings-section-select" class="text-[11px] text-slate-400 shrink-0">当前分类</label>
+                            <select id="settings-section-select" onchange="onSettingsSectionSelect(this.value)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"></select>
                         </div>
 
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold text-slate-400" data-i18n="themeTitle">基础色彩模式</span>
-                            <div class="flex gap-1.5">
-                                <button type="button" onclick="setBaseTheme('theme-light')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-1"><i class="fas fa-sun text-amber-400"></i> <span data-i18n="themeLight">日间</span></button>
-                                <button type="button" onclick="setBaseTheme('theme-dark')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-1"><i class="fas fa-moon text-indigo-400"></i> <span data-i18n="themeDark">夜间</span></button>
-                            </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="openModal('add-link', getSelectedSettingsSectionId())" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium cursor-pointer transition-colors">
+                                <i class="fas fa-tag mr-1"></i>添加标签
+                            </button>
+                            <button type="button" onclick="openModal('edit-section', getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="重命名/换图标">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            <button type="button" onclick="deleteSectionById(getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/30 text-[11px] cursor-pointer transition-colors" title="删除当前分类">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
                         </div>
+
+                        <!-- 站点即时搜索过滤框 -->
+                        <div class="relative">
+                            <i class="fas fa-filter text-[10px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="workbench-tag-search" oninput="renderSettingsSectionEditor()" placeholder="搜索当前分类标签名称、域名或网址..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg pl-7 pr-2.5 py-1 text-[11px] text-slate-100 focus:outline-none focus:border-indigo-500">
+                        </div>
+
+                        <div id="settings-section-tags-list" class="max-h-44 overflow-y-auto space-y-1.5 pt-1"></div>
                     </div>
                 </div>
 
-                <!-- TAB 3: 分类与账号（支持站内搜索过滤、一键刷新全部图标、排序与账号同步） -->
-                <div id="settings-pane-manage" class="hidden space-y-3.5">
-                    <!-- 分类与标签编辑工作台 -->
-                    <div class="space-y-2.5">
-                        <div class="flex items-center justify-between gap-1.5">
-                            <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
-                                <i class="fas fa-folder-plus"></i>
-                                <span>分类与标签工作台</span>
-                            </span>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="refreshAllSiteIcons()" class="px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30 text-[10px] font-medium cursor-pointer transition-colors flex items-center gap-1" title="重新智能匹配所有标签图标">
-                                    <i class="fas fa-magic text-[9px]"></i>重配图标
-                                </button>
-                                <button type="button" onclick="openModal('add-section')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer transition-colors flex items-center gap-1">
-                                    <i class="fas fa-plus text-[10px]"></i>新分类
-                                </button>
+                <!-- 账号中心 -->
+                <div class="space-y-2" id="account-settings-block">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
+                            <i class="fas fa-user-circle"></i>
+                            <span>账号中心</span>
+                        </span>
+                        <span id="account-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">游客模式</span>
+                    </div>
+
+                    <div id="account-logged-in-view" class="hidden p-2.5 rounded-xl bg-slate-800/85 border border-slate-700/70 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div id="account-avatar-circle" class="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-400/40 text-indigo-200 flex items-center justify-center font-bold text-xs shrink-0">U</div>
+                                <div class="min-w-0">
+                                    <div id="account-display-name" class="text-xs font-semibold text-slate-100 truncate">用户</div>
+                                    <div id="account-display-email" class="text-[10px] text-slate-400 truncate">user@local.nav</div>
+                                </div>
                             </div>
+                            <button type="button" onclick="logoutAccount()" class="px-2 py-1 rounded-lg bg-slate-700/80 hover:bg-red-600/30 text-slate-300 hover:text-red-300 text-[10px] cursor-pointer transition-colors shrink-0">
+                                退出
+                            </button>
                         </div>
 
-                        <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="settings-section-select" class="text-[11px] text-slate-400 shrink-0">当前分类</label>
-                                <select id="settings-section-select" onchange="onSettingsSectionSelect(this.value)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"></select>
-                            </div>
-
-                            <!-- 搜索过滤栏 -->
-                            <div class="relative">
-                                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
-                                <input type="text" id="settings-tag-filter-input" oninput="renderSettingsSectionEditor()" placeholder="筛选当前分类内的标签名或域名..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg pl-7 pr-2.5 py-1 text-[11px] text-slate-100 focus:outline-none focus:border-indigo-500">
-                            </div>
-
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <button type="button" onclick="openModal('add-link', getSelectedSettingsSectionId())" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium cursor-pointer transition-colors">
-                                    <i class="fas fa-tag mr-1"></i>添加标签
-                                </button>
-                                <button type="button" onclick="openModal('edit-section', getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="重命名/换图标">
-                                    <i class="fas fa-pen"></i>
-                                </button>
-                                <button type="button" onclick="deleteSectionById(getSelectedSettingsSectionId())" class="py-1.5 px-2.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/30 text-[11px] cursor-pointer transition-colors" title="删除当前分类">
-                                    <i class="fas fa-trash-alt"></i>
-                                </button>
-                            </div>
-
-                            <div id="settings-section-tags-list" class="max-h-52 overflow-y-auto space-y-1.5 pt-1"></div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" onclick="syncAccountConfigNow()" class="py-1.5 px-2 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-200 border border-indigo-500/30 text-[11px] font-medium cursor-pointer transition-colors">
+                                <i class="fas fa-sync-alt mr-1 text-[10px]"></i>保存账号
+                            </button>
+                            <button type="button" onclick="exportAccountBackup()" class="py-1.5 px-2 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] font-medium cursor-pointer transition-colors">
+                                <i class="fas fa-download mr-1 text-[10px]"></i>导出备份
+                            </button>
+                            <button type="button" onclick="triggerImportBackup()" class="py-1.5 px-2 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] font-medium cursor-pointer transition-colors">
+                                <i class="fas fa-upload mr-1 text-[10px]"></i>导入备份
+                            </button>
                         </div>
                     </div>
 
-                    <!-- 账号中心 -->
-                    <div class="space-y-2 pt-2 border-t border-slate-800" id="account-settings-block">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
-                                <i class="fas fa-user-circle"></i>
-                                <span>账号中心</span>
-                            </span>
-                            <span id="account-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">游客模式</span>
+                    <div id="account-logged-out-view" class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
+                        <div class="flex gap-1 bg-slate-900/90 p-1 rounded-lg">
+                            <button type="button" id="acc-tab-login" onclick="switchAccountAuthTab('login')" class="flex-1 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white cursor-pointer transition-colors">登录</button>
+                            <button type="button" id="acc-tab-register" onclick="switchAccountAuthTab('register')" class="flex-1 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200 cursor-pointer transition-colors">注册新账号</button>
                         </div>
 
-                        <div id="account-logged-in-view" class="hidden p-2.5 rounded-xl bg-slate-800/85 border border-slate-700/70 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    <div id="account-avatar-circle" class="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-400/40 text-indigo-200 flex items-center justify-center font-bold text-xs shrink-0">U</div>
-                                    <div class="min-w-0">
-                                        <div id="account-display-name" class="text-xs font-semibold text-slate-100 truncate">用户</div>
-                                        <div id="account-display-email" class="text-[10px] text-slate-400 truncate">user@local.nav</div>
-                                    </div>
-                                </div>
-                                <button type="button" onclick="logoutAccount()" class="px-2 py-1 rounded-lg bg-slate-700/80 hover:bg-red-600/30 text-slate-300 hover:text-red-300 text-[10px] cursor-pointer transition-colors shrink-0">
-                                    退出
-                                </button>
-                            </div>
+                        <div id="acc-register-name-wrap" class="hidden">
+                            <input type="text" id="acc-nickname-input" placeholder="昵称 (例如：我的工作台)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                        </div>
 
-                            <div class="grid grid-cols-3 gap-1.5">
-                                <button type="button" onclick="syncAccountConfigNow()" class="py-1.5 px-2 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-200 border border-indigo-500/30 text-[11px] font-medium cursor-pointer transition-colors">
-                                    <i class="fas fa-sync-alt mr-1 text-[10px]"></i>保存账号
+                        <input type="text" id="acc-username-input" placeholder="账号 / 邮箱" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <input type="password" id="acc-password-input" placeholder="密码 (本地账号密码)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+
+                        <div class="flex items-center justify-between gap-2 pt-0.5">
+                            <span id="acc-feedback-msg" class="text-[10px] text-slate-400 truncate">支持多账号独立保存分类、标签与外观</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="triggerImportBackup()" class="px-2 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="导入 JSON 备份">
+                                    <i class="fas fa-upload"></i>
                                 </button>
-                                <button type="button" onclick="exportAccountBackup()" class="py-1.5 px-2 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] font-medium cursor-pointer transition-colors">
-                                    <i class="fas fa-download mr-1 text-[10px]"></i>导出备份
-                                </button>
-                                <button type="button" onclick="triggerImportBackup()" class="py-1.5 px-2 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-slate-200 text-[11px] font-medium cursor-pointer transition-colors">
-                                    <i class="fas fa-upload mr-1 text-[10px]"></i>导入备份
+                                <button type="button" id="acc-submit-btn" onclick="submitAccountAuth()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium cursor-pointer transition-colors">
+                                    登录
                                 </button>
                             </div>
                         </div>
-
-                        <div id="account-logged-out-view" class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
-                            <div class="flex gap-1 bg-slate-900/90 p-1 rounded-lg">
-                                <button type="button" id="acc-tab-login" onclick="switchAccountAuthTab('login')" class="flex-1 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white cursor-pointer transition-colors">登录</button>
-                                <button type="button" id="acc-tab-register" onclick="switchAccountAuthTab('register')" class="flex-1 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200 cursor-pointer transition-colors">注册新账号</button>
-                            </div>
-
-                            <div id="acc-register-name-wrap" class="hidden">
-                                <input type="text" id="acc-nickname-input" placeholder="昵称 (例如：我的工作台)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
-                            </div>
-
-                            <input type="text" id="acc-username-input" placeholder="账号 / 邮箱" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
-                            <input type="password" id="acc-password-input" placeholder="密码 (本地账号密码)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
-
-                            <div class="flex items-center justify-between gap-2 pt-0.5">
-                                <span id="acc-feedback-msg" class="text-[10px] text-slate-400 truncate">支持多账号独立保存分类、标签与外观</span>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <button type="button" onclick="triggerImportBackup()" class="px-2 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="导入 JSON 备份">
-                                        <i class="fas fa-upload"></i>
-                                    </button>
-                                    <button type="button" id="acc-submit-btn" onclick="submitAccountAuth()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium cursor-pointer transition-colors">
-                                        登录
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <input type="file" id="account-backup-file-input" accept="application/json,.json" class="hidden" onchange="handleImportBackupFile(event)">
                     </div>
+                    <input type="file" id="account-backup-file-input" accept="application/json,.json" class="hidden" onchange="handleImportBackupFile(event)">
                 </div>
             </div>
         </div>
@@ -501,7 +474,7 @@
         </div>
 
         <!-- 方式二：横排分类标签栏 + 方形图标磁贴网格 -->
-        <div id="tabbed-nav-container" class="w-full max-w-[1680px] hidden mb-10 relative z-10">
+        <div id="tabbed-nav-container" class="w-full max-w-5xl hidden mb-10 relative z-10">
             <div id="tabbed-category-bar" class="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 mb-8 px-2 select-none"></div>
             <div id="tabbed-tiles-grid" class="flex flex-wrap items-center justify-center gap-3.5 sm:gap-4 px-2"></div>
         </div>
@@ -558,8 +531,8 @@
                 <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-medium text-indigo-300 flex items-center gap-1.5">
-                            <i class="fas fa-magic text-[11px]"></i>
-                            <span>多源高清图标智能识别</span>
+                            <i class="fas fa-chart-bar text-[11px]"></i>
+                            <span>标签页自动匹配图表</span>
                         </span>
                         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[11px] text-slate-300">
                             <input type="checkbox" id="auto-match-tab-enabled" checked onchange="toggleAutoMatchTab(this.checked)" class="rounded accent-indigo-500 cursor-pointer">
@@ -577,7 +550,7 @@
                             <span data-i18n="siteIconSwitch">启用图片链接</span>
                         </label>
                     </div>
-                    <input type="text" id="site-icon-url" oninput="updateMatchedIconPreview()" data-i18n-placeholder="siteIconUrlPlace" placeholder="留空自动启用 4 级高清图标容灾链" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition-all">
+                    <input type="text" id="site-icon-url" oninput="updateMatchedIconPreview()" data-i18n-placeholder="siteIconUrlPlace" placeholder="https://.../icon.png (留空则自动匹配图标)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition-all">
                 </div>
             </div>
 
@@ -589,6 +562,7 @@
     </div>
 
     <script>
+        // --- 0. 安全工具、域名提取与全局状态 ---
         function escapeHtml(val) {
             return String(val ?? '')
                 .replace(/&/g, '&amp;')
@@ -616,11 +590,63 @@
             return /^[a-zA-Z0-9\s_-]+$/.test(cleaned) ? cleaned : '';
         }
 
+        function extractShortHost(rawUrl) {
+            const safe = sanitizeHttpUrl(rawUrl, '');
+            if (!safe) return '';
+            try {
+                return new URL(safe).hostname.replace(/^www\./i, '');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function hashStringToColor(str) {
+            const palette = [
+                'bg-indigo-600/25 text-indigo-300 border-indigo-500/30',
+                'bg-sky-600/25 text-sky-300 border-sky-500/30',
+                'bg-emerald-600/25 text-emerald-300 border-emerald-500/30',
+                'bg-amber-600/25 text-amber-300 border-amber-500/30',
+                'bg-rose-600/25 text-rose-300 border-rose-500/30',
+                'bg-purple-600/25 text-purple-300 border-purple-500/30'
+            ];
+            let h = 0;
+            const s = String(str || '');
+            for (let i = 0; i < s.length; i++) {
+                h = ((h << 5) - h) + s.charCodeAt(i);
+                h |= 0;
+            }
+            return palette[Math.abs(h) % palette.length];
+        }
+
+        // 多级图标源候选列表（按稳定度顺序回退）
+        function getFaviconCandidates(rawUrl, customIcon = '') {
+            const list = [];
+            const safeCustom = sanitizeHttpUrl(customIcon, '');
+            if (safeCustom && safeCustom !== '#') list.push(safeCustom);
+
+            const safeSite = sanitizeHttpUrl(rawUrl, '');
+            let host = '';
+            let origin = '';
+            try {
+                const u = new URL(safeSite);
+                host = u.hostname;
+                origin = u.origin;
+            } catch (e) {}
+
+            if (host) {
+                list.push(`https://icons.duckduckgo.com/ip3/${host}.ico`);
+                list.push(`https://www.google.com/s2/favicons?sz=128&domain=${encodeURIComponent(host)}`);
+                list.push(`https://unavatar.io/duckduckgo/${encodeURIComponent(host)}`);
+                if (origin) list.push(`${origin}/favicon.ico`);
+            }
+            return Array.from(new Set(list));
+        }
+
         let currentLang = localStorage.getItem('nav_lang') || 'zh';
         let expandedDynamicSections = {};
         let currentEngineKey = 'google';
         let cloudConfig = { wallpaper: "", dynamicSections: [] };
-        let currentSettingsTab = 'appearance';
+        let currentSettingsTab = 'layout';
 
         let modalState = { mode: 'add-link', secId: null, linkIndex: null };
         let selectedSettingsSecId = null;
@@ -648,86 +674,65 @@
         let activeCategoryTab = localStorage.getItem('nav_active_category_tab') || 'all';
         const VALID_ICON_SIZES = ['sm', 'md', 'lg', 'xl'];
         const VALID_ICON_SHAPES = ['rounded', 'circle', 'square', 'pill'];
-        const VALID_TAB_COLS = ['auto', '6', '7', '8', '9', '10'];
         let tabIconSize = VALID_ICON_SIZES.includes(localStorage.getItem('nav_tab_icon_size')) ? localStorage.getItem('nav_tab_icon_size') : 'lg';
         let tabIconShape = VALID_ICON_SHAPES.includes(localStorage.getItem('nav_tab_icon_shape')) ? localStorage.getItem('nav_tab_icon_shape') : 'rounded';
-        const rawTabCols = localStorage.getItem('nav_tab_cols') || 'auto';
-        let tabCols = VALID_TAB_COLS.includes(rawTabCols) ? rawTabCols : 'auto';
 
         const i18n = {
             zh: {
-                pageTitle: "我的导航 - 智能多功能响应式导航", langTitle: "语言 / Language", themeTitle: "基础色彩模式",
+                pageTitle: "我的导航 - 智能多功能响应式导航", langTitle: "语言 / Language", themeTitle: "基础色彩模式 (本地偏好)",
                 modulesTitle: "首页模块开关", modulesHint: "独立显隐控制",
-                modClock: "时间", modTitle: "标题", modLunar: "农历", modWeather: "天气功能", modSearch: "搜索框 (快捷键 /)",
-                weatherCustomLocSwitch: "修改天气地点", weatherCityPlace: "输入城市名（如：北京、嘉兴、Tokyo）",
+                modClock: "时间", modTitle: "标题", modLunar: "农历", modWeather: "天气功能", modSearch: "搜索",
+                weatherCustomLocSwitch: "修改天气地点", weatherCityPlace: "输入城市名（如：北京、上海、Tokyo）",
                 weatherAutoStatus: "当前使用自动定位", weatherCustomStatus: "当前指定地点：", weatherCityNotFound: "未找到该城市，请尝试更精确的名称", weatherCityRequired: "请输入城市名称",
-                themeLight: "日间", themeDark: "夜间", bgTitle: "联网壁纸与底纸", bgInputPlace: "输入图片网址 https://...",
-                applyBtn: "应用", clearBg: "清除", weatherLoading: "正在定位测算天气...",
+                themeLight: "日间", themeDark: "夜间", bgTitle: "自定义背景 (全站同步)", bgInputPlace: "输入图片网址 https://...",
+                applyBtn: "应用", clearBg: "清除壁纸", weatherLoading: "正在定位测算天气...",
                 enGoogle: "谷歌 Google", enBing: "必应 Bing", enBaidu: "百度 Baidu", searchGoogle: "在 Google 中搜索...", searchBing: "在 必应 Bing 中搜索...", searchBaidu: "在 百度 Baidu 中搜索...", searchGithub: "在 GitHub 中搜索仓库...",
                 addCloud: "添加", expandMore: "展开显示更多", collapseMore: "收起部分站点",
-                editModeOn: "编辑：开", editModeOff: "编辑：关",
+                editModeOn: "编辑模式：开", editModeOff: "编辑模式：关",
                 quickMatchLabel: "快捷图标与网址匹配", quickMatchHint: "点选自动填入",
                 siteName: "网站名称", siteNamePlace: "例如：百度、GitHub、B站...",
                 siteUrl: "网站网址 (URL)", siteIconUrl: "自定义图标图片链接 (选填)", siteIconSwitch: "启用图片链接",
-                siteIconUrlPlace: "留空自动启用 4 级高清图标容灾链",
+                siteIconUrlPlace: "https://.../icon.png (留空则自动匹配图标)",
                 btnCancel: "取消", btnSave: "保存", noCloudLinks: "暂无链接，点击右上角「添加」或去设置中添加标签",
                 delConfirm: "确定要删除这个标签吗？",
                 weatherCloudy: "多云", weatherClear: "晴朗", weatherRain: "阵雨", weatherSnow: "降雪", weatherThunder: "雷阵雨", weatherDefault: "风调雨顺 · 晴", validUrlMsg: "提示：请输入有效的网址！",
                 addSectionBtn: "添加分类区域", delSectionConfirm: "确定要删除整个分类及其所有标签吗？",
                 settingsBtn: "设置", settingsTitle: "外观、模块与编辑设置", resetAll: "恢复默认",
-                tabAppearance: "布局与壁纸", tabModules: "模块与天气", tabManage: "分类与账号",
-                navLayoutModeLabel: "分类展示方式", layoutCards: "卡片分组视图", layoutTabs: "分类标签栏视图", layoutCardsShort: "卡片分组", layoutTabsShort: "标签分类栏", allCategoriesTab: "全部", iconSizeLabel: "图标大小", sizeSm: "小", sizeMd: "中", sizeLg: "大", sizeXl: "特大", iconShapeLabel: "图标形状", shapeRounded: "圆角", shapeCircle: "圆形", shapeSquare: "方形", shapePill: "长条", tabColsLabel: "展示列数 (长条/磁贴)", colsAuto: "自动", gridColsLabel: "大屏分类列数", cardRowsLabel: "每卡折叠行数 (超出折叠)", opacityLabel: "卡片背景透明度",
-                srcAll: "全部", srcBingLive: "Bing 每日", srcNature: "自然风景", srcAbstract: "极简光影",
-                wpRefresh: "换一批", wpRandom: "随机一张",
+                navLayoutModeLabel: "分类展示方式", layoutCards: "卡片分组视图", layoutTabs: "分类标签栏视图", layoutCardsShort: "卡片分组", layoutTabsShort: "标签分类栏", allCategoriesTab: "全部", iconSizeLabel: "图标大小", sizeSm: "小", sizeMd: "中", sizeLg: "大", sizeXl: "特大", iconShapeLabel: "图标形状", shapeRounded: "圆角", shapeCircle: "圆形", shapeSquare: "方形", shapePill: "长条", gridColsLabel: "大屏分类列数", cardRowsLabel: "每卡折叠行数 (超出折叠)", opacityLabel: "卡片背景透明度",
+                srcAll: "全部", srcMicrosoft: "微软 Bing", srcGoogle: "谷歌高清", srcHd: "精选 4K",
+                wpBing1: "微软·冰川峡湾", wpBing2: "微软·沙漠晨光", wpGoogle1: "谷歌·几何光影", wpGoogle2: "谷歌·自然秘境",
+                wpHd1: "4K·流光极夜", wpHd2: "4K·深海极光", wpHd3: "4K·晚霞暖雾", wpHd4: "4K·雪山星河",
                 colsUnit: "列", rowsUnit: "行", lunarPrefix: "农历"
             },
             en: {
-                pageTitle: "My Nav - Smart Responsive Nav", langTitle: "Language / 语言", themeTitle: "Color Theme",
+                pageTitle: "My Nav - Smart Responsive Nav", langTitle: "Language / 语言", themeTitle: "Color Theme (Local Pref)",
                 modulesTitle: "Home Modules", modulesHint: "Visibility",
-                modClock: "Clock", modTitle: "Greeting", modLunar: "Lunar", modWeather: "Weather", modSearch: "Search (Key /)",
-                weatherCustomLocSwitch: "Custom Weather Location", weatherCityPlace: "City name (e.g. Beijing, Jiaxing, Tokyo)",
+                modClock: "Clock", modTitle: "Greeting", modLunar: "Lunar", modWeather: "Weather", modSearch: "Search",
+                weatherCustomLocSwitch: "Custom Weather Location", weatherCityPlace: "City name (e.g. Beijing, Shanghai, Tokyo)",
                 weatherAutoStatus: "Using auto location", weatherCustomStatus: "Custom location: ", weatherCityNotFound: "City not found, try a more specific name", weatherCityRequired: "Please enter a city name",
-                themeLight: "Light", themeDark: "Dark", bgTitle: "Online Wallpapers", bgInputPlace: "Image URL https://...",
-                applyBtn: "Apply", clearBg: "Clear", weatherLoading: "Fetching weather...",
+                themeLight: "Light", themeDark: "Dark", bgTitle: "Custom Wallpaper (Cloud Sync)", bgInputPlace: "Image URL https://...",
+                applyBtn: "Apply", clearBg: "Clear Wallpaper", weatherLoading: "Fetching weather...",
                 enGoogle: "Google", enBing: "Bing", enBaidu: "Baidu", searchGoogle: "Search in Google...", searchBing: "Search in Bing...", searchBaidu: "Search in Baidu...", searchGithub: "Search in GitHub...",
                 addCloud: "Add", expandMore: "Show More", collapseMore: "Collapse",
-                editModeOn: "Edit: ON", editModeOff: "Edit: OFF",
+                editModeOn: "Edit Mode: ON", editModeOff: "Edit Mode: OFF",
                 quickMatchLabel: "Quick Icon & URL Match", quickMatchHint: "Click to autofill",
                 siteName: "Site Name", siteNamePlace: "e.g., Google, GitHub, YouTube...",
                 siteUrl: "Site URL", siteIconUrl: "Custom Icon Image URL (Optional)", siteIconSwitch: "Enable Image URL",
-                siteIconUrlPlace: "Leave empty for 4-step HD icon chain",
+                siteIconUrlPlace: "https://.../icon.png (auto-match if empty)",
                 btnCancel: "Cancel", btnSave: "Save", noCloudLinks: "No links yet. Click Add or add tags in Settings.",
                 delConfirm: "Are you sure you want to delete this tag?",
                 weatherCloudy: "Cloudy", weatherClear: "Clear", weatherRain: "Rain", weatherSnow: "Snow", weatherThunder: "Thunder", weatherDefault: "Good Weather · Clear", validUrlMsg: "Please enter a valid URL!",
                 addSectionBtn: "Add Category", delSectionConfirm: "Are you sure you want to delete this category and all its tags?",
                 settingsBtn: "Settings", settingsTitle: "Appearance, Modules & Editor", resetAll: "Reset",
-                tabAppearance: "Layout & BG", tabModules: "Modules", tabManage: "Categories",
-                navLayoutModeLabel: "Category View", layoutCards: "Card Groups", layoutTabs: "Tab Bar & Tiles", layoutCardsShort: "Cards", layoutTabsShort: "Category Tabs", allCategoriesTab: "All", iconSizeLabel: "Icon Size", sizeSm: "S", sizeMd: "M", sizeLg: "L", sizeXl: "XL", iconShapeLabel: "Icon Shape", shapeRounded: "Rounded", shapeCircle: "Circle", shapeSquare: "Square", shapePill: "Bar", tabColsLabel: "Columns (Bars/Tiles)", colsAuto: "Auto", gridColsLabel: "Desktop Columns", cardRowsLabel: "Rows Per Card", opacityLabel: "Card Opacity",
-                srcAll: "All", srcBingLive: "Bing Daily", srcNature: "Nature", srcAbstract: "Minimal",
-                wpRefresh: "Refresh", wpRandom: "Random",
+                navLayoutModeLabel: "Category View", layoutCards: "Card Groups", layoutTabs: "Tab Bar & Tiles", layoutCardsShort: "Cards", layoutTabsShort: "Category Tabs", allCategoriesTab: "All", iconSizeLabel: "Icon Size", sizeSm: "S", sizeMd: "M", sizeLg: "L", sizeXl: "XL", iconShapeLabel: "Icon Shape", shapeRounded: "Rounded", shapeCircle: "Circle", shapeSquare: "Square", shapePill: "Bar", gridColsLabel: "Desktop Columns", cardRowsLabel: "Rows Per Card", opacityLabel: "Card Opacity",
+                srcAll: "All", srcMicrosoft: "MS Bing", srcGoogle: "Google HD", srcHd: "4K Picks",
+                wpBing1: "MS·Glacier Fjord", wpBing2: "MS·Dune Dawn", wpGoogle1: "Google·Prism Light", wpGoogle2: "Google·Wild Valley",
+                wpHd1: "4K·Neon Night", wpHd2: "4K·Deep Aurora", wpHd3: "4K·Warm Sunset", wpHd4: "4K·Alpine Night",
                 colsUnit: "Cols", rowsUnit: "Rows", lunarPrefix: "Lunar"
             }
         };
 
         function t(key) { return i18n[currentLang]?.[key] ?? i18n.zh[key] ?? key; }
-
-        function switchSettingsTab(tabKey) {
-            const validTabs = ['appearance', 'modules', 'manage'];
-            currentSettingsTab = validTabs.includes(tabKey) ? tabKey : 'appearance';
-            document.querySelectorAll('.settings-tab-btn').forEach(btn => {
-                const active = btn.getAttribute('data-settings-tab') === currentSettingsTab;
-                btn.classList.toggle('bg-indigo-600', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('text-slate-400', !active);
-            });
-            validTabs.forEach(k => {
-                document.getElementById(`settings-pane-${k}`)?.classList.toggle('hidden', k !== currentSettingsTab);
-            });
-            if (currentSettingsTab === 'manage') {
-                renderSettingsSectionEditor();
-                renderAccountUI();
-            }
-        }
 
         function applyStaticTexts() {
             document.getElementById('page-title').innerText = t('pageTitle');
@@ -737,12 +742,38 @@
             syncWeatherLocationUI();
         }
 
-        function refreshAllViews() {
+        function setSettingsTab(tabKey) {
+            currentSettingsTab = ['layout', 'modules', 'manage'].includes(tabKey) ? tabKey : 'layout';
+            ['layout', 'modules', 'manage'].forEach(k => {
+                const btn = document.getElementById(`stab-${k}`);
+                const panel = document.getElementById(`spanel-${k}`);
+                const active = k === currentSettingsTab;
+                if (btn) {
+                    btn.classList.toggle('bg-indigo-600', active);
+                    btn.classList.toggle('text-white', active);
+                    btn.classList.toggle('text-slate-400', !active);
+                }
+                if (panel) panel.classList.toggle('hidden', !active);
+            });
+            if (currentSettingsTab === 'manage') {
+                renderSettingsSectionEditor();
+                renderAccountUI();
+            } else if (currentSettingsTab === 'layout') {
+                syncNavLayoutUI();
+                renderWallpaperPresets();
+            }
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang === 'en' ? 'en' : 'zh';
+            localStorage.setItem('nav_lang', currentLang);
+            document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+            applyStaticTexts();
             updateEditSwitchUI();
             applyModuleVisibility();
-            syncNavLayoutUI();
             syncWeatherLocationUI();
-            syncAppearanceUI();
+            syncAppearanceUI(false);
+            syncNavLayoutUI();
             renderDynamicSections();
             renderSettingsSectionEditor();
             updateClockAndGreeting();
@@ -751,14 +782,7 @@
             syncCurrentUserSnapshot();
         }
 
-        function setLanguage(lang) {
-            currentLang = lang === 'en' ? 'en' : 'zh';
-            localStorage.setItem('nav_lang', currentLang);
-            document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
-            applyStaticTexts();
-            refreshAllViews();
-        }
-
+        // --- 1. 首页模块显隐开关 ---
         function setModuleVisibility(key, visible) {
             moduleVisibility[key] = !!visible;
             localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
@@ -851,29 +875,38 @@
             fetchWeather();
         }
 
+        // --- 2. 纯开关式编辑模式 ---
         function updateEditSwitchUI() {
             const isEdit = localStorage.getItem('nav_edit_mode') === 'true';
             const track = document.getElementById('edit-switch-track');
             const knob = document.getElementById('edit-switch-knob');
             const label = document.getElementById('edit-switch-label');
             const btn = document.getElementById('edit-mode-toggle');
+            const panelLabel = document.getElementById('settings-edit-mode-label');
+            const quickPill = document.getElementById('quick-edit-pill');
 
             document.body.classList.toggle('is-admin', isEdit);
+            if (quickPill) {
+                quickPill.classList.toggle('hidden', !isEdit);
+                quickPill.classList.toggle('inline-flex', isEdit);
+            }
             if (!track || !knob || !label || !btn) return;
 
             if (isEdit) {
                 track.classList.remove('bg-slate-700/80');
                 track.classList.add('bg-indigo-600');
                 knob.classList.remove('translate-x-0', 'bg-slate-300');
-                knob.classList.add('translate-x-3.5', 'bg-white');
+                knob.classList.add('translate-x-4', 'bg-white');
                 label.innerText = t('editModeOn');
+                if (panelLabel) panelLabel.innerText = t('editModeOn');
                 btn.classList.add('text-indigo-400', 'border-indigo-500/40');
             } else {
                 track.classList.remove('bg-indigo-600');
                 track.classList.add('bg-slate-700/80');
-                knob.classList.remove('translate-x-3.5', 'bg-white');
+                knob.classList.remove('translate-x-4', 'bg-white');
                 knob.classList.add('translate-x-0', 'bg-slate-300');
                 label.innerText = t('editModeOff');
+                if (panelLabel) panelLabel.innerText = t('editModeOff');
                 btn.classList.remove('text-indigo-400', 'border-indigo-500/40');
             }
         }
@@ -891,6 +924,7 @@
             renderDynamicSections();
         }
 
+        // --- 3. 拖拽排序 ---
         function handleDragStart(e, type, secId, linkIdx = null) {
             e.stopPropagation();
             if (localStorage.getItem('nav_edit_mode') !== 'true') { e.preventDefault(); return; }
@@ -957,128 +991,26 @@
             saveDynamicSections(secs);
         }
 
-        // ==================== 联网壁纸池（支持 Bing 每日壁纸接口 + Picsum/Unsplash 实时刷新） ====================
-        const BASE_WALLPAPERS = [
-            { id: 'bing-today-0', source: 'bing', badge: 'BING', titleZh: 'Bing · 今日每日一图', titleEn: 'Bing · Today UHD', url: 'https://bing.img.run/uhd.php' },
-            { id: 'bing-rand-1', source: 'bing', badge: 'BING', titleZh: 'Bing · 历史随机精选', titleEn: 'Bing · Random Pick', url: 'https://bing.img.run/rand_uhd.php' },
-            { id: 'nat-1', source: 'nature', badge: '4K', titleZh: '雪山冰川峡湾', titleEn: 'Glacier Fjord', url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'nat-2', source: 'nature', badge: '4K', titleZh: '晨雾森林秘境', titleEn: 'Misty Valley', url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'abs-1', source: 'abstract', badge: '4K', titleZh: '流光极夜渐变', titleEn: 'Neon Night', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'abs-2', source: 'abstract', badge: '4K', titleZh: '深海极光波纹', titleEn: 'Deep Aurora', url: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=2560&q=90' }
+        // --- 4. 外观、布局与壁纸（含缩略图预览与联网随机源） ---
+        const WALLPAPER_SOURCES = [
+            { id: 'bing-glacier', source: 'microsoft', badge: 'MS', labelKey: 'wpBing1', thumbGrad: 'linear-gradient(135deg, #0284c7, #1e3a8a, #0f172a)', url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2560&q=90', thumbUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=320&q=65' },
+            { id: 'bing-dune', source: 'microsoft', badge: 'MS', labelKey: 'wpBing2', thumbGrad: 'linear-gradient(135deg, #d97706, #92400e, #1e1b4b)', url: 'https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=2560&q=90', thumbUrl: 'https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=320&q=65' },
+            { id: 'google-prism', source: 'google', badge: 'G', labelKey: 'wpGoogle1', thumbGrad: 'linear-gradient(135deg, #4f46e5, #9333ea, #0f172a)', url: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=2560&q=90', thumbUrl: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=320&q=65' },
+            { id: 'google-valley', source: 'google', badge: 'G', labelKey: 'wpGoogle2', thumbGrad: 'linear-gradient(135deg, #059669, #0f766e, #111827)', url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2560&q=90', thumbUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=320&q=65' },
+            { id: 'hd-abstract', source: 'hd', badge: '4K', labelKey: 'wpHd1', thumbGrad: 'linear-gradient(135deg, #312e81, #701a75, #0f172a)', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=2560&q=90', thumbUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=320&q=65' },
+            { id: 'hd-aurora', source: 'hd', badge: '4K', labelKey: 'wpHd2', thumbGrad: 'linear-gradient(135deg, #065f46, #0284c7, #1e1b4b)', url: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=2560&q=90', thumbUrl: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=320&q=65' },
+            { id: 'hd-sunset', source: 'hd', badge: '4K', labelKey: 'wpHd3', thumbGrad: 'linear-gradient(135deg, #9a3412, #be185d, #1e1b4b)', url: 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=2560&q=90', thumbUrl: 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=320&q=65' },
+            { id: 'hd-alpine', source: 'hd', badge: '4K', labelKey: 'wpHd4', thumbGrad: 'linear-gradient(135deg, #334155, #1e293b, #020617)', url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2560&q=90', thumbUrl: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=320&q=65' }
         ];
-        let onlineWallpapers = BASE_WALLPAPERS.slice();
+        const ONLINE_WALLPAPER_POOLS = [
+            'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=2560&q=85',
+            'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2560&q=85',
+            'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2560&q=85',
+            'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2560&q=85',
+            'https://images.unsplash.com/photo-1493246507139-91e1fad9344f?auto=format&fit=crop&w=2560&q=85',
+            'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2560&q=85'
+        ];
         let currentWallpaperSource = 'all';
-        let dailyAutoWallpaper = localStorage.getItem('nav_daily_auto_wp') === 'true';
-
-        function toggleDailyAutoWallpaper(enabled) {
-            dailyAutoWallpaper = !!enabled;
-            localStorage.setItem('nav_daily_auto_wp', dailyAutoWallpaper ? 'true' : 'false');
-            if (dailyAutoWallpaper) {
-                checkAndApplyDailyAutoWallpaper(true);
-            }
-        }
-
-        function checkAndApplyDailyAutoWallpaper(force = false) {
-            if (!dailyAutoWallpaper && !force) return;
-            const todayKey = new Date().toISOString().slice(0, 10);
-            const lastAppliedDay = localStorage.getItem('nav_daily_auto_wp_day') || '';
-            if (!force && lastAppliedDay === todayKey) return;
-            const dailyUrl = `https://bing.img.run/uhd.php?d=${todayKey}`;
-            applyWallpaperUrlDirectly(dailyUrl, false);
-            localStorage.setItem('nav_daily_auto_wp_day', todayKey);
-        }
-
-        async function refreshOnlineWallpapers() {
-            const statusEl = document.querySelector('#wp-online-status span');
-            if (statusEl) statusEl.innerText = currentLang === 'zh' ? '正在联网拉取最新壁纸...' : 'Fetching online wallpapers...';
-            const seedBase = Date.now();
-            const fetchedList = [];
-
-            // 1) 尝试拉取 Bing 近期 7 天高清壁纸（通过公开 JSON 代理，失败自动降级）
-            try {
-                const bingApi = 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=4&mkt=zh-CN';
-                const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(bingApi)}`;
-                const res = await fetchWithTimeout(proxyUrl, 4000);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data?.images)) {
-                        data.images.forEach((img, idx) => {
-                            if (img?.urlbase) {
-                                const fullUrl = `https://www.bing.com${img.urlbase}_UHD.jpg`;
-                                const shortTitle = (img.title || img.copyright || `Bing #${idx + 1}`).split('(')[0].trim().slice(0, 14);
-                                fetchedList.push({
-                                    id: `bing-live-${seedBase}-${idx}`,
-                                    source: 'bing',
-                                    badge: 'BING',
-                                    titleZh: shortTitle || `Bing 精选 #${idx + 1}`,
-                                    titleEn: shortTitle || `Bing Pick #${idx + 1}`,
-                                    url: fullUrl
-                                });
-                            }
-                        });
-                    }
-                }
-            } catch (e) {}
-
-            // 2) 从 Picsum / 在线摄影图库生成 4 张全新随机高清风景与极简壁纸
-            try {
-                const page = Math.floor(Math.random() * 25) + 1;
-                const picsumRes = await fetchWithTimeout(`https://picsum.photos/v2/list?page=${page}&limit=4`, 4000);
-                if (picsumRes.ok) {
-                    const list = await picsumRes.json();
-                    if (Array.isArray(list)) {
-                        list.forEach((item, i) => {
-                            if (item?.id) {
-                                const srcCat = i % 2 === 0 ? 'nature' : 'abstract';
-                                fetchedList.push({
-                                    id: `online-${seedBase}-${item.id}`,
-                                    source: srcCat,
-                                    badge: 'LIVE',
-                                    titleZh: `${item.author ? item.author.slice(0, 10) : '在线摄影'} #${i + 1}`,
-                                    titleEn: `${item.author ? item.author.slice(0, 10) : 'Photo'} #${i + 1}`,
-                                    url: `https://picsum.photos/id/${encodeURIComponent(item.id)}/2560/1440`
-                                });
-                            }
-                        });
-                    }
-                }
-            } catch (e) {}
-
-            if (fetchedList.length > 0) {
-                onlineWallpapers = fetchedList.concat(BASE_WALLPAPERS.slice(0, 2));
-                if (statusEl) statusEl.innerText = currentLang === 'zh' ? `已联网更新 ${fetchedList.length} 张高清壁纸` : `Updated ${fetchedList.length} wallpapers`;
-            } else {
-                // 保底随机盐值刷新
-                onlineWallpapers = [
-                    { id: `bing-u-${seedBase}`, source: 'bing', badge: 'BING', titleZh: 'Bing · 今日实时超清', titleEn: 'Bing · Today Live', url: `https://bing.img.run/uhd.php?t=${seedBase}` },
-                    { id: `bing-r-${seedBase}`, source: 'bing', badge: 'BING', titleZh: 'Bing · 随机壁纸', titleEn: 'Bing · Random', url: `https://bing.img.run/rand_uhd.php?t=${seedBase}` },
-                    { id: `pic-n-${seedBase}`, source: 'nature', badge: 'LIVE', titleZh: '在线自然风景', titleEn: 'Live Nature', url: `https://picsum.photos/2560/1440?random=${seedBase + 1}` },
-                    { id: `pic-a-${seedBase}`, source: 'abstract', badge: 'LIVE', titleZh: '在线极简视界', titleEn: 'Live Minimal', url: `https://picsum.photos/2560/1440?random=${seedBase + 2}` }
-                ].concat(BASE_WALLPAPERS.slice(2));
-                if (statusEl) statusEl.innerText = currentLang === 'zh' ? '已刷新在线随机壁纸源' : 'Refreshed live random sources';
-            }
-            renderWallpaperPresets();
-        }
-
-        function applyRandomOnlineWallpaper() {
-            const pool = onlineWallpapers.length > 0 ? onlineWallpapers : BASE_WALLPAPERS;
-            const pick = pool[Math.floor(Math.random() * pool.length)];
-            if (pick) applyWallpaperUrlDirectly(pick.url, true);
-        }
-
-        function applyWallpaperUrlDirectly(rawUrl, shouldSyncCloud = true) {
-            const safeUrl = sanitizeHttpUrl(rawUrl, '');
-            if (!safeUrl || safeUrl === '#') return;
-            const input = document.getElementById('custom-bg-input');
-            if (input) input.value = safeUrl;
-            applyWallpaperStyles(safeUrl);
-            localStorage.setItem('nav_custom_wallpaper', safeUrl);
-            document.body.classList.remove('bg-cleared');
-            document.getElementById('clear-bg-btn')?.classList.remove('hidden');
-            renderWallpaperPresets();
-            if (shouldSyncCloud) updateCloudConfig('wallpaper', safeUrl);
-            syncCurrentUserSnapshot();
-        }
 
         function setWallpaperSource(srcKey) {
             currentWallpaperSource = srcKey;
@@ -1096,26 +1028,55 @@
             const container = document.getElementById('wallpaper-presets');
             if (!container) return;
             const currentBg = (document.getElementById('custom-bg-input')?.value || localStorage.getItem('nav_custom_wallpaper') || '').trim();
-            const list = currentWallpaperSource === 'all'
-                ? onlineWallpapers
-                : onlineWallpapers.filter(item => item.source === currentWallpaperSource);
+            const list = currentWallpaperSource === 'all' ? WALLPAPER_SOURCES : WALLPAPER_SOURCES.filter(item => item.source === currentWallpaperSource);
 
             container.innerHTML = list.map(item => {
                 const isSelected = currentBg === item.url;
-                const label = currentLang === 'zh' ? item.titleZh : item.titleEn;
-                const thumbUrl = item.url.includes('bing.img.run') ? item.url.replace('uhd.php', 'm.php') : item.url;
                 return `
-                    <button type="button" onclick="selectPresetBg('${escapeHtml(item.id)}')" class="group relative h-14 rounded-xl overflow-hidden border text-left cursor-pointer transition-all ${isSelected ? 'border-indigo-400 ring-2 ring-indigo-500/40' : 'border-slate-700/70 hover:border-slate-500'}">
-                        <img src="${escapeHtml(thumbUrl)}" loading="lazy" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="${escapeHtml(label)}" />
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent"></div>
-                        <span class="absolute top-1.5 left-1.5 px-1.5 py-0.2 rounded bg-black/55 text-[9px] font-bold text-indigo-300 border border-white/10">${escapeHtml(item.badge)}</span>
-                        <span class="absolute bottom-1.5 left-2 right-2 text-[11px] font-medium text-white truncate drop-shadow">${escapeHtml(label)}</span>
+                    <button type="button" onclick="selectPresetBg('${escapeHtml(item.id)}')" class="p-1.5 rounded-xl ${isSelected ? 'bg-indigo-950/80 border-indigo-500' : 'bg-slate-800/90 hover:bg-slate-800 border-slate-700/70'} border text-left flex items-center gap-2 cursor-pointer transition-all">
+                        <span class="relative w-10 h-7 rounded-lg shrink-0 overflow-hidden flex items-center justify-center text-[9px] font-bold text-white shadow-inner" style="background: ${item.thumbGrad};">
+                            <img src="${escapeHtml(item.thumbUrl)}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" alt="" />
+                            <span class="relative z-10 px-1 rounded bg-slate-950/45">${escapeHtml(item.badge)}</span>
+                        </span>
+                        <span class="text-[11px] text-slate-200 truncate">${escapeHtml(t(item.labelKey))}</span>
                     </button>
                 `;
             }).join('');
+        }
 
-            const dailyCb = document.getElementById('toggle-daily-auto-wp');
-            if (dailyCb) dailyCb.checked = dailyAutoWallpaper;
+        function fetchOnlineRandomWallpaper() {
+            const currentBg = (localStorage.getItem('nav_custom_wallpaper') || '').trim();
+            const candidates = ONLINE_WALLPAPER_POOLS.concat(WALLPAPER_SOURCES.map(w => w.url)).filter(u => u !== currentBg);
+            const picked = candidates[Math.floor(Math.random() * candidates.length)] || ONLINE_WALLPAPER_POOLS[0];
+            const safeUrl = sanitizeHttpUrl(picked, '');
+            if (!safeUrl) return;
+
+            const preloader = new Image();
+            preloader.onload = () => {
+                const input = document.getElementById('custom-bg-input');
+                if (input) input.value = safeUrl;
+                applyWallpaperStyles(safeUrl);
+                localStorage.setItem('nav_custom_wallpaper', safeUrl);
+                document.body.classList.remove('bg-cleared');
+                document.getElementById('clear-bg-btn')?.classList.remove('hidden');
+                renderWallpaperPresets();
+                updateCloudConfig('wallpaper', safeUrl);
+                syncCurrentUserSnapshot();
+            };
+            preloader.onerror = () => applyCustomBgFromUrl(safeUrl);
+            preloader.src = safeUrl;
+        }
+
+        function applyCustomBgFromUrl(safeUrl) {
+            const input = document.getElementById('custom-bg-input');
+            if (input) input.value = safeUrl;
+            applyWallpaperStyles(safeUrl);
+            localStorage.setItem('nav_custom_wallpaper', safeUrl);
+            document.body.classList.remove('bg-cleared');
+            document.getElementById('clear-bg-btn')?.classList.remove('hidden');
+            renderWallpaperPresets();
+            updateCloudConfig('wallpaper', safeUrl);
+            syncCurrentUserSnapshot();
         }
 
         const DEFAULT_APPEARANCE = { gridCols: 4, cardMaxRows: 3, cardOpacity: 45 };
@@ -1154,10 +1115,7 @@
             if (valEl) valEl.innerText = `${cols} ${t('colsUnit')}`;
         }
 
-        window.addEventListener('resize', () => {
-            applyGridColumnsClass();
-            if (navLayoutMode === 'tabs') renderTabbedCategoryView();
-        });
+        window.addEventListener('resize', applyGridColumnsClass);
 
         function setGridCols(cols) {
             appearanceSettings.gridCols = Math.max(2, Math.min(6, Number(cols) || 4));
@@ -1188,9 +1146,11 @@
         }
 
         function selectPresetBg(presetId) {
-            const found = onlineWallpapers.find(w => w.id === presetId);
+            const found = WALLPAPER_SOURCES.find(w => w.id === presetId);
             if (!found) return;
-            applyWallpaperUrlDirectly(found.url, true);
+            const safeUrl = sanitizeHttpUrl(found.url, '');
+            if (!safeUrl) return;
+            applyCustomBgFromUrl(safeUrl);
         }
 
         function syncAppearanceUI(shouldRenderSections = false) {
@@ -1212,10 +1172,6 @@
             tabIconShape = 'rounded';
             localStorage.setItem('nav_tab_icon_size', 'lg');
             localStorage.setItem('nav_tab_icon_shape', 'rounded');
-            tabCols = 'auto';
-            localStorage.setItem('nav_tab_cols', 'auto');
-            dailyAutoWallpaper = false;
-            localStorage.setItem('nav_daily_auto_wp', 'false');
             localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
             saveWeatherLocationConfig();
             saveAppearanceSettings();
@@ -1228,6 +1184,7 @@
             fetchWeather();
         }
 
+        // --- 5. 云端配置与分类/标签管理 ---
         async function initCloudData() {
             const savedTheme = localStorage.getItem('nav_theme_mode') || 'theme-dark';
             document.body.classList.remove('theme-light', 'theme-dark');
@@ -1284,11 +1241,6 @@
                 } catch (e) {}
             }
 
-            if (dailyAutoWallpaper) {
-                checkAndApplyDailyAutoWallpaper(false);
-                savedBg = localStorage.getItem('nav_custom_wallpaper') || savedBg;
-            }
-
             if (!savedBg && !document.body.classList.contains('bg-cleared')) savedBg = globalDefaultBg;
             if (savedBg) {
                 const safeBg = sanitizeHttpUrl(savedBg, '');
@@ -1325,7 +1277,7 @@
             document.getElementById('engine-menu')?.classList.add('hidden');
             panel.classList.toggle('hidden');
             if (!panel.classList.contains('hidden')) {
-                switchSettingsTab(currentSettingsTab);
+                setSettingsTab(currentSettingsTab);
                 syncWeatherLocationUI();
                 renderSettingsSectionEditor();
                 renderAccountUI();
@@ -1355,7 +1307,7 @@
             const rawInput = document.getElementById('custom-bg-input')?.value.trim() || '';
             const safeUrl = sanitizeHttpUrl(rawInput, '');
             if (!rawInput || !safeUrl || safeUrl === '#') return alert(t('validUrlMsg'));
-            applyWallpaperUrlDirectly(safeUrl, true);
+            applyCustomBgFromUrl(safeUrl);
         }
 
         async function clearCustomBg() {
@@ -1407,30 +1359,6 @@
             saveDynamicSections(secs);
         }
 
-        // 一键重配所有分类下标签的高清图标（清除旧的失效/低清图标缓存并重新提取主域名高清源）
-        function refreshAllSiteIcons() {
-            const secs = (cloudConfig.dynamicSections || []).slice();
-            let updatedCount = 0;
-            secs.forEach(sec => {
-                if (!Array.isArray(sec.links)) return;
-                sec.links.forEach(lnk => {
-                    const matched = findMatchedPreset(lnk.name) || findMatchedPreset(lnk.url);
-                    if (matched && matched.iconUrl) {
-                        lnk.icon = matched.iconUrl;
-                        updatedCount++;
-                    } else {
-                        const candidates = buildFaviconCandidates(lnk.url, lnk.name);
-                        if (candidates.length > 0) {
-                            lnk.icon = candidates[0];
-                            updatedCount++;
-                        }
-                    }
-                });
-            });
-            saveDynamicSections(secs);
-            alert(currentLang === 'zh' ? `已完成 ${updatedCount} 个标签的高清图标重配！` : `Refreshed HD icons for ${updatedCount} bookmarks!`);
-        }
-
         function renderSettingsSectionEditor() {
             const select = document.getElementById('settings-section-select');
             const tagsBox = document.getElementById('settings-section-tags-list');
@@ -1439,7 +1367,7 @@
             const secs = cloudConfig.dynamicSections || [];
             if (secs.length === 0) {
                 select.innerHTML = `<option value="">暂无分类（请先添加分类区域）</option>`;
-                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">暂无分类，点击上方「新分类」开始创建</div>`;
+                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">暂无分类，点击上方「添加分类区域」开始创建</div>`;
                 return;
             }
 
@@ -1453,38 +1381,57 @@
 
             const activeSec = secs.find(s => s.id === activeId);
             const links = activeSec ? (activeSec.links || []) : [];
-            const filterKeyword = (document.getElementById('settings-tag-filter-input')?.value || '').trim().toLowerCase();
+            const filterKeyword = (document.getElementById('workbench-tag-search')?.value || '').trim().toLowerCase();
 
-            const indexedLinks = links.map((lnk, idx) => ({ lnk, idx })).filter(({ lnk }) => {
-                if (!filterKeyword) return true;
-                return (lnk.name || '').toLowerCase().includes(filterKeyword) || (lnk.url || '').toLowerCase().includes(filterKeyword);
+            // 统计同名站点，便于同名时自动展示简短域名区分
+            const nameCounts = {};
+            links.forEach(l => {
+                const k = String(l.name || '').trim().toLowerCase();
+                if (k) nameCounts[k] = (nameCounts[k] || 0) + 1;
             });
 
-            if (indexedLinks.length === 0) {
-                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-3 text-center">${filterKeyword ? '没有匹配的标签' : '该分类下暂无标签，点击「添加标签」新增'}</div>`;
+            const filteredEntries = links
+                .map((lnk, idx) => ({ lnk, idx }))
+                .filter(({ lnk }) => {
+                    if (!filterKeyword) return true;
+                    const host = extractShortHost(lnk.url).toLowerCase();
+                    return String(lnk.name || '').toLowerCase().includes(filterKeyword) ||
+                        String(lnk.url || '').toLowerCase().includes(filterKeyword) ||
+                        host.includes(filterKeyword);
+                });
+
+            if (links.length === 0) {
+                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">该分类下暂无标签，点击「添加标签」新增</div>`;
+                return;
+            }
+            if (filteredEntries.length === 0) {
+                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">没有匹配「${escapeHtml(filterKeyword)}」的标签</div>`;
                 return;
             }
 
-            tagsBox.innerHTML = indexedLinks.map(({ lnk, idx }) => {
-                let shortHost = '';
-                try { shortHost = new URL(sanitizeHttpUrl(lnk.url, '')).hostname.replace(/^www\./, ''); } catch (e) {}
+            tagsBox.innerHTML = filteredEntries.map(({ lnk, idx }) => {
+                const shortHost = extractShortHost(lnk.url);
+                const isDuplicateName = (nameCounts[String(lnk.name || '').trim().toLowerCase()] || 0) > 1;
+                const hostBadge = (shortHost && (isDuplicateName || filterKeyword))
+                    ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px] font-mono">${escapeHtml(shortHost)}</span>`
+                    : '';
+
                 return `
-                <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700/60 text-xs">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5">
-                            <span class="font-medium text-slate-200 truncate">${escapeHtml(lnk.name)}</span>
-                            ${shortHost ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 shrink-0">${escapeHtml(shortHost)}</span>` : ''}
+                    <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700/60 text-xs">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-medium text-slate-200 truncate flex items-center">
+                                <span class="truncate">${escapeHtml(lnk.name)}</span>${hostBadge}
+                            </div>
+                            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(shortHost || lnk.url)}</div>
                         </div>
-                        <div class="text-[10px] text-slate-500 truncate">${escapeHtml(lnk.url)}</div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="moveLinkInSection('${escapeHtml(activeSec.id)}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 text-[10px] cursor-pointer" title="上移"><i class="fas fa-arrow-up"></i></button>
+                            <button type="button" onclick="moveLinkInSection('${escapeHtml(activeSec.id)}', ${idx}, 1)" ${idx === links.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 text-[10px] cursor-pointer" title="下移"><i class="fas fa-arrow-down"></i></button>
+                            <button type="button" onclick="openModal('edit-link', '${escapeHtml(activeSec.id)}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑标签"><i class="fas fa-pen"></i></button>
+                            <button type="button" onclick="deleteLinkByIndex('${escapeHtml(activeSec.id)}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除标签"><i class="fas fa-trash"></i></button>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="moveLinkInSection('${escapeHtml(activeSec.id)}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 text-[10px] cursor-pointer" title="上移"><i class="fas fa-arrow-up"></i></button>
-                        <button type="button" onclick="moveLinkInSection('${escapeHtml(activeSec.id)}', ${idx}, 1)" ${idx === links.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 text-[10px] cursor-pointer" title="下移"><i class="fas fa-arrow-down"></i></button>
-                        <button type="button" onclick="openModal('edit-link', '${escapeHtml(activeSec.id)}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑标签"><i class="fas fa-pen"></i></button>
-                        <button type="button" onclick="deleteLinkByIndex('${escapeHtml(activeSec.id)}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除标签"><i class="fas fa-trash"></i></button>
-                    </div>
-                </div>
-            `;
+                `;
             }).join('');
         }
 
@@ -1511,84 +1458,52 @@
             renderDynamicSections();
         }
 
-        // ==================== 4 级高清图标自动发现与容灾切换引擎 ====================
-        function extractRootDomain(hostname) {
-            const host = String(hostname || '').toLowerCase().replace(/^www\./, '');
-            const parts = host.split('.').filter(Boolean);
-            if (parts.length <= 2) return host;
-            const secondLevelSuffixes = ['com.cn', 'net.cn', 'org.cn', 'gov.cn', 'edu.cn', 'co.uk', 'co.jp', 'org.uk'];
-            const tail2 = parts.slice(-2).join('.');
-            if (secondLevelSuffixes.includes(tail2) && parts.length >= 3) {
-                return parts.slice(-3).join('.');
-            }
-            return tail2;
-        }
+        // 多级图标降级：依次尝试候选图标 URL，全失败后回退到预设图标或首字彩色圆标
+        function handleLinkIconFallback(imgEl, fallbackType, fallbackPayload) {
+            const parent = imgEl?.parentElement;
+            if (!parent) return;
 
-        function buildFaviconCandidates(rawUrl, rawName = '') {
-            const candidates = [];
-            const addUnique = (u) => {
-                const safe = sanitizeHttpUrl(u, '');
-                if (safe && safe !== '#' && !candidates.includes(safe)) candidates.push(safe);
-            };
-
-            const matched = findMatchedPreset(rawName) || findMatchedPreset(rawUrl);
-            if (matched && matched.iconUrl) addUnique(matched.iconUrl);
-
-            const normalized = sanitizeHttpUrl(rawUrl, '');
-            if (normalized && normalized !== '#') {
-                try {
-                    const u = new URL(normalized);
-                    const host = u.hostname;
-                    const rootHost = extractRootDomain(host);
-                    if (host) {
-                        // 1. iowen 高清国内/海外双通 Favicon 聚合源（解决国内访问 Google 图标超时与二级域名无图标问题）
-                        addUnique(`https://api.iowen.cn/favicon/${host}.png`);
-                        // 2. Yandex 高清 Favicon API（国内直连稳定、120px 高清）
-                        addUnique(`https://favicon.yandex.net/favicon/v2/${u.origin}?size=120`);
-                        // 3. 站点根目录高清 apple-touch-icon / favicon.ico
-                        addUnique(`${u.origin}/apple-touch-icon.png`);
-                        addUnique(`${u.origin}/favicon.ico`);
-                        // 4. 若是自建/二级域名（如 xiaxing.dpdns.org），回退主域名或 unavatar 聚合源
-                        if (rootHost && rootHost !== host) {
-                            addUnique(`https://api.iowen.cn/favicon/${rootHost}.png`);
-                        }
-                        addUnique(`https://unavatar.io/${host}?fallback=false`);
-                    }
-                } catch (e) {}
-            }
-            return candidates;
-        }
-
-        function handleLinkIconError(imgEl) {
-            if (!imgEl) return;
-            let fallbacks = [];
+            let queue = [];
             try {
-                fallbacks = JSON.parse(imgEl.getAttribute('data-fallbacks') || '[]');
-            } catch (e) {}
-            let step = Number(imgEl.getAttribute('data-fb-step') || '0');
-            if (step < fallbacks.length) {
-                const nextUrl = fallbacks[step];
-                imgEl.setAttribute('data-fb-step', String(step + 1));
+                queue = JSON.parse(imgEl.getAttribute('data-fallbacks') || '[]');
+            } catch (e) {
+                queue = [];
+            }
+
+            if (Array.isArray(queue) && queue.length > 0) {
+                const nextUrl = queue.shift();
+                imgEl.setAttribute('data-fallbacks', JSON.stringify(queue));
                 imgEl.src = nextUrl;
                 return;
             }
-            const fallbackType = imgEl.getAttribute('data-fb-type') || 'char';
-            const fallbackPayload = imgEl.getAttribute('data-fb-payload') || '?';
-            const parent = imgEl.parentElement;
-            if (!parent) return;
+
+            const isTileIcon = imgEl.getAttribute('data-tile-icon') === '1';
             imgEl.remove();
             if (parent.querySelector('.icon-fallback-badge')) return;
+
             const badge = document.createElement('span');
-            badge.className = 'icon-fallback-badge inline-flex items-center justify-center rounded-full bg-indigo-500/20 text-indigo-400 font-bold shrink-0 w-full h-full text-xs';
+            if (isTileIcon) {
+                badge.className = `icon-fallback-badge w-full h-full flex items-center justify-center font-bold ${hashStringToColor(fallbackPayload)}`;
+            } else {
+                badge.className = `icon-fallback-badge inline-flex items-center justify-center rounded-full font-bold shrink-0 w-5 h-5 text-[10px] border ${hashStringToColor(fallbackPayload)}`;
+            }
+
             if (fallbackType === 'fa') {
                 const safeCls = sanitizeSafeIconClass(fallbackPayload);
                 badge.innerHTML = safeCls ? `<i class="${safeCls}"></i>` : '<i class="fas fa-globe"></i>';
             } else {
-                // 提取首字（中文取首字，英文取首字母大写）并生成高颜值渐变底色
-                const label = String(fallbackPayload || '?').trim();
-                badge.textContent = label.charAt(0).toUpperCase();
+                badge.textContent = String(fallbackPayload || '?').trim().charAt(0).toUpperCase() || '?';
             }
             parent.prepend(badge);
+        }
+
+        function buildIconImgTag(rawUrl, customIcon, rawName, matchedPreset, extraCls = '', isTile = false) {
+            const candidates = getFaviconCandidates(rawUrl, customIcon);
+            if (candidates.length === 0) return '';
+            const firstSrc = candidates.shift();
+            const fallbackType = matchedPreset ? 'fa' : 'char';
+            const fallbackPayload = matchedPreset ? `${matchedPreset.iconClass} ${matchedPreset.color}` : (extractShortHost(rawUrl) || rawName);
+            return `<img src="${escapeHtml(firstSrc)}" data-fallbacks="${escapeHtml(JSON.stringify(candidates))}" data-tile-icon="${isTile ? '1' : '0'}" draggable="false" onerror="handleLinkIconFallback(this, '${escapeHtml(fallbackType)}', '${escapeHtml(fallbackPayload)}')" class="${extraCls}" alt="${escapeHtml(rawName)}" />`;
         }
 
         function renderDynamicSections() {
@@ -1643,24 +1558,14 @@
                         const displayName = escapeHtml(rawName);
                         const safeHref = escapeHtml(sanitizeHttpUrl(link.url, '#'));
                         const matchedPreset = findMatchedPreset(rawName) || findMatchedPreset(link.url);
-                        const fallbackType = matchedPreset ? 'fa' : 'char';
-                        const fallbackPayload = matchedPreset ? `${matchedPreset.iconClass} ${matchedPreset.color}` : rawName;
-
-                        const customIconUrl = sanitizeHttpUrl(link.icon, '');
-                        const candidates = buildFaviconCandidates(link.url, rawName);
-                        const allSources = customIconUrl && customIconUrl !== '#'
-                            ? [customIconUrl].concat(candidates.filter(u => u !== customIconUrl))
-                            : candidates;
+                        const colorCls = hashStringToColor(extractShortHost(link.url) || rawName);
 
                         let displayIcon = matchedPreset
                             ? `<div class="${iconSizeClass} rounded-full bg-indigo-500/20 ${escapeHtml(matchedPreset.color)} flex items-center justify-center shrink-0"><i class="${escapeHtml(matchedPreset.iconClass)}"></i></div>`
-                            : `<div class="${iconSizeClass} rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0">${escapeHtml(rawName.charAt(0).toUpperCase())}</div>`;
+                            : `<div class="${iconSizeClass} rounded-full border ${colorCls} flex items-center justify-center font-bold shrink-0">${escapeHtml(rawName.charAt(0).toUpperCase())}</div>`;
 
-                        if (allSources.length > 0) {
-                            const primarySrc = allSources[0];
-                            const restSourcesJson = escapeHtml(JSON.stringify(allSources.slice(1)));
-                            displayIcon = `<span class="${imgSizeClass} inline-flex items-center justify-center shrink-0"><img src="${escapeHtml(primarySrc)}" draggable="false" data-fallbacks="${restSourcesJson}" data-fb-step="0" data-fb-type="${escapeHtml(fallbackType)}" data-fb-payload="${escapeHtml(fallbackPayload)}" onerror="handleLinkIconError(this)" class="w-full h-full rounded object-contain" alt="icon" /></span>`;
-                        }
+                        const multiImgHtml = buildIconImgTag(link.url, link.icon, rawName, matchedPreset, `${imgSizeClass} rounded object-contain shrink-0`, false);
+                        if (multiImgHtml) displayIcon = multiImgHtml;
 
                         linksHtml += `
                         <div class="group relative flex items-center justify-between ${pClass} bg-slate-500/5 border border-slate-500/10 rounded-xl hover:bg-indigo-600/10 transition-all"
@@ -1730,11 +1635,12 @@
             updateEditSwitchUI();
         }
 
+        // --- 5.5 分类展示模式切换（按视图模式真正折叠隐藏无关设置） ---
         const TAB_ICON_SIZE_MAP = {
-            sm: { px: 36, textCls: 'text-[11px]', fontIconCls: 'text-base', gapCls: 'gap-x-5 gap-y-4', itemWidthCls: 'w-[68px]' },
-            md: { px: 44, textCls: 'text-xs', fontIconCls: 'text-lg', gapCls: 'gap-x-6 gap-y-5', itemWidthCls: 'w-[78px]' },
-            lg: { px: 52, textCls: 'text-xs sm:text-[13px]', fontIconCls: 'text-xl', gapCls: 'gap-x-7 gap-y-5', itemWidthCls: 'w-[86px]' },
-            xl: { px: 64, textCls: 'text-sm', fontIconCls: 'text-2xl', gapCls: 'gap-x-8 gap-y-6', itemWidthCls: 'w-[98px]' }
+            sm: { px: 36, textCls: 'text-[11px]', fontIconCls: 'text-base', gapCls: 'gap-x-5 gap-y-4', itemWidthCls: 'w-[68px]', pillPadCls: 'pl-1.5 pr-3 gap-2', pillIconPad: 'p-1' },
+            md: { px: 44, textCls: 'text-xs', fontIconCls: 'text-lg', gapCls: 'gap-x-6 gap-y-5', itemWidthCls: 'w-[78px]', pillPadCls: 'pl-1.5 pr-3.5 gap-2.5', pillIconPad: 'p-1' },
+            lg: { px: 52, textCls: 'text-xs sm:text-[13px]', fontIconCls: 'text-xl', gapCls: 'gap-x-7 gap-y-5', itemWidthCls: 'w-[86px]', pillPadCls: 'pl-2 pr-4 gap-2.5', pillIconPad: 'p-1.5' },
+            xl: { px: 64, textCls: 'text-sm', fontIconCls: 'text-2xl', gapCls: 'gap-x-8 gap-y-6', itemWidthCls: 'w-[98px]', pillPadCls: 'pl-2 pr-5 gap-3', pillIconPad: 'p-1.5' }
         };
 
         function setNavLayoutMode(mode) {
@@ -1763,16 +1669,6 @@
             syncCurrentUserSnapshot();
         }
 
-        function setTabCols(colsVal) {
-            const key = String(colsVal);
-            if (!VALID_TAB_COLS.includes(key)) return;
-            tabCols = key;
-            localStorage.setItem('nav_tab_cols', tabCols);
-            syncNavLayoutUI();
-            renderTabbedCategoryView();
-            syncCurrentUserSnapshot();
-        }
-
         function selectCategoryTab(tabId) {
             activeCategoryTab = tabId || 'all';
             localStorage.setItem('nav_active_category_tab', activeCategoryTab);
@@ -1784,15 +1680,14 @@
             const isTabs = navLayoutMode === 'tabs';
             const cardsGrid = document.getElementById('main-nav-grid');
             const tabbedBox = document.getElementById('tabbed-nav-container');
-            const colsSetting = document.getElementById('cards-only-cols-setting');
-            const iconSettings = document.getElementById('tabs-only-icon-settings');
+            const cardsOnlyBox = document.getElementById('cards-only-layout-settings');
+            const tabsOnlyBox = document.getElementById('tabs-only-icon-settings');
             const badge = document.getElementById('nav-layout-mode-badge');
 
             if (cardsGrid) cardsGrid.classList.toggle('hidden', isTabs);
             if (tabbedBox) tabbedBox.classList.toggle('hidden', !isTabs);
-            // 动态折叠隐藏当前视图无关的设置区，界面更清爽
-            if (colsSetting) colsSetting.classList.toggle('hidden', isTabs);
-            if (iconSettings) iconSettings.classList.toggle('hidden', !isTabs);
+            if (cardsOnlyBox) cardsOnlyBox.classList.toggle('hidden', isTabs);
+            if (tabsOnlyBox) tabsOnlyBox.classList.toggle('hidden', !isTabs);
             if (badge) badge.innerText = isTabs ? t('layoutTabsShort') : t('layoutCardsShort');
 
             [
@@ -1826,19 +1721,6 @@
 
             document.querySelectorAll('.icon-shape-opt').forEach(btn => {
                 const active = btn.getAttribute('data-icon-shape') === tabIconShape;
-                btn.classList.toggle('bg-indigo-600', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('font-semibold', active);
-                btn.classList.toggle('bg-slate-800', !active);
-                btn.classList.toggle('text-slate-300', !active);
-            });
-
-            const tabColsValEl = document.getElementById('tab-cols-val');
-            if (tabColsValEl) {
-                tabColsValEl.innerText = tabCols === 'auto' ? t('colsAuto') : `${tabCols} ${t('colsUnit')}`;
-            }
-            document.querySelectorAll('.tab-cols-opt').forEach(btn => {
-                const active = btn.getAttribute('data-tab-cols') === tabCols;
                 btn.classList.toggle('bg-indigo-600', active);
                 btn.classList.toggle('text-white', active);
                 btn.classList.toggle('font-semibold', active);
@@ -1917,34 +1799,9 @@
                 }
             }
 
-            const fixedCols = tabCols === 'auto' ? 0 : Math.max(6, Math.min(10, Number(tabCols) || 0));
-            const effectiveCols = fixedCols > 0
-                ? (window.innerWidth >= 1280 ? fixedCols : (window.innerWidth >= 1024 ? Math.min(fixedCols, 7) : (window.innerWidth >= 640 ? Math.min(fixedCols, 5) : 3)))
-                : 0;
-
-            const avgWeight = displayItems.length > 0
-                ? displayItems.reduce((acc, it) => {
-                    const s = String(it.link?.name || '');
-                    let w = 0;
-                    for (let i = 0; i < s.length; i++) w += s.charCodeAt(i) > 255 ? 1.8 : 1.0;
-                    return acc + w;
-                }, 0) / displayItems.length
-                : 6;
-            const pillGapPx = avgWeight >= 11 ? 14 : (avgWeight >= 7 ? 10 : 8);
-
-            if (effectiveCols > 0) {
-                gridEl.className = isPillBar
-                    ? 'grid justify-items-center px-1'
-                    : `grid justify-items-center ${sizeMeta.gapCls} px-2`;
-                gridEl.style.gridTemplateColumns = `repeat(${effectiveCols}, minmax(0, 1fr))`;
-                gridEl.style.gap = isPillBar ? `${pillGapPx}px` : '';
-            } else {
-                gridEl.className = isPillBar
-                    ? 'flex flex-wrap items-center justify-center px-1'
-                    : `flex flex-wrap items-start justify-center ${sizeMeta.gapCls} px-2`;
-                gridEl.style.gridTemplateColumns = '';
-                gridEl.style.gap = isPillBar ? `${pillGapPx}px` : '';
-            }
+            gridEl.className = isPillBar
+                ? 'flex flex-wrap items-center justify-center gap-3 px-2'
+                : `flex flex-wrap items-start justify-center ${sizeMeta.gapCls} px-2`;
 
             if (displayItems.length === 0 && !isEditMode) {
                 gridEl.innerHTML = `<div class="w-full text-center text-xs text-slate-300/70 py-10">${escapeHtml(t('noCloudLinks'))}</div>`;
@@ -1957,26 +1814,17 @@
                 const safeHref = escapeHtml(sanitizeHttpUrl(link.url, '#'));
                 const matchedPreset = findMatchedPreset(rawName) || findMatchedPreset(link.url);
 
-                const customIconUrl = sanitizeHttpUrl(link.icon, '');
-                const candidates = buildFaviconCandidates(link.url, rawName);
-                const allSources = customIconUrl && customIconUrl !== '#'
-                    ? [customIconUrl].concat(candidates.filter(u => u !== customIconUrl))
-                    : candidates;
-
-                const innerIconPx = sizeMeta.px;
+                const innerIconPx = isPillBar ? Math.max(24, sizeMeta.px - 10) : sizeMeta.px;
                 const iconRadiusCls = isPillBar ? 'rounded-full' : shapeRadiusCls;
                 const iconBoxStyle = `width:${innerIconPx}px;height:${innerIconPx}px;`;
-                const iconPadCls = sizeMeta.px <= 36 ? 'p-1.5' : 'p-2';
+                const iconPadCls = isPillBar ? sizeMeta.pillIconPad : (sizeMeta.px <= 36 ? 'p-1.5' : 'p-2');
 
                 let iconBadgeHtml = '';
-                if (allSources.length > 0) {
-                    const fallbackType = matchedPreset ? 'fa' : 'char';
-                    const fallbackPayload = matchedPreset ? `${matchedPreset.iconClass} ${matchedPreset.color}` : rawName;
-                    const primarySrc = allSources[0];
-                    const restSourcesJson = escapeHtml(JSON.stringify(allSources.slice(1)));
+                const multiImgHtml = buildIconImgTag(link.url, link.icon, rawName, matchedPreset, `w-full h-full object-contain ${isPillBar ? 'rounded-full' : ''}`, true);
+                if (multiImgHtml) {
                     iconBadgeHtml = `
                         <div style="${iconBoxStyle}" class="${iconRadiusCls} bg-white/95 shadow-md flex items-center justify-center overflow-hidden ${iconPadCls} shrink-0">
-                            <img src="${escapeHtml(primarySrc)}" draggable="false" data-fallbacks="${restSourcesJson}" data-fb-step="0" data-fb-type="${escapeHtml(fallbackType)}" data-fb-payload="${escapeHtml(fallbackPayload)}" onerror="handleLinkIconError(this)" class="w-full h-full object-contain ${isPillBar ? 'rounded-full' : ''}" alt="${displayName}" />
+                            ${multiImgHtml}
                         </div>
                     `;
                 } else if (matchedPreset) {
@@ -1987,7 +1835,7 @@
                     `;
                 } else {
                     iconBadgeHtml = `
-                        <div style="${iconBoxStyle}" class="${iconRadiusCls} bg-white/95 text-indigo-600 shadow-md flex items-center justify-center font-bold ${sizeMeta.fontIconCls} shrink-0">
+                        <div style="${iconBoxStyle}" class="${iconRadiusCls} shadow-md flex items-center justify-center font-bold ${sizeMeta.fontIconCls} border ${hashStringToColor(extractShortHost(link.url) || rawName)} shrink-0">
                             ${escapeHtml(rawName.charAt(0).toUpperCase())}
                         </div>
                     `;
@@ -2001,21 +1849,10 @@
                 ` : '';
 
                 if (isPillBar) {
-                    let charUnits = 0;
-                    for (let i = 0; i < rawName.length; i++) {
-                        charUnits += rawName.charCodeAt(i) > 255 ? 1.85 : 1.05;
-                    }
-                    const adaptiveWidthPx = Math.round(innerIconPx + Math.max(24, charUnits * 8.2) + 22);
-                    const maxAllowedWidth = effectiveCols > 0
-                        ? Math.max(120, Math.floor((1640 - pillGapPx * (effectiveCols - 1)) / effectiveCols))
-                        : 280;
-                    const finalPillWidth = Math.min(maxAllowedWidth, Math.max(innerIconPx + 56, adaptiveWidthPx));
-                    const rightPadPx = charUnits >= 9 ? 16 : 12;
-
                     return `
-                        <div class="group relative inline-flex items-center justify-center" style="width:${effectiveCols > 0 ? '100%' : 'auto'};">
+                        <div class="group relative inline-flex items-center">
                             ${editOverlay}
-                            <a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="height:${innerIconPx}px;width:${effectiveCols > 0 ? '100%' : finalPillWidth + 'px'};max-width:${finalPillWidth}px;padding-right:${rightPadPx}px;" class="inline-flex items-center gap-2.5 rounded-full glass-card border border-white/15 hover:border-sky-400/60 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 overflow-hidden">
+                            <a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="height:${sizeMeta.px}px;" class="inline-flex items-center ${sizeMeta.pillPadCls} rounded-full glass-card border border-white/15 hover:border-sky-400/60 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 max-w-[220px]">
                                 ${iconBadgeHtml}
                                 <span class="${sizeMeta.textCls} font-medium tracking-tight truncate">${displayName}</span>
                             </a>
@@ -2037,7 +1874,7 @@
             }).join('');
 
             const addTileHtml = isEditMode ? (isPillBar ? `
-                <button type="button" onclick="openModal('add-link', '${escapeHtml(activeCategoryTab === 'all' ? (secs[0]?.id || '') : activeCategoryTab)}')" style="height:${sizeMeta.px}px;" class="inline-flex items-center gap-1.5 px-3.5 rounded-full border border-dashed border-slate-400/50 hover:border-indigo-400 text-slate-200 hover:text-indigo-300 transition-all cursor-pointer">
+                <button type="button" onclick="openModal('add-link', '${escapeHtml(activeCategoryTab === 'all' ? (secs[0]?.id || '') : activeCategoryTab)}')" style="height:${sizeMeta.px}px;" class="inline-flex items-center gap-2 px-4 rounded-full border border-dashed border-slate-400/50 hover:border-indigo-400 text-slate-200 hover:text-indigo-300 transition-all cursor-pointer">
                     <i class="fas fa-plus text-xs"></i>
                     <span class="${sizeMeta.textCls} font-medium">${escapeHtml(t('addCloud'))}</span>
                 </button>
@@ -2053,6 +1890,7 @@
             gridEl.innerHTML = tilesHtml + addTileHtml;
         }
 
+        // --- 6. 时间、农历、节气、问候与天气 ---
         const sTermNames = ["小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至", "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"];
         const sTermInfo = [0, 21208, 42467, 63836, 85337, 107014, 128867, 150921, 173149, 195551, 218072, 240693, 263343, 285989, 308563, 331033, 353350, 375494, 397447, 419210, 440795, 462224, 483532, 504758];
         function getSolarTerm(y, m, d) {
@@ -2166,16 +2004,9 @@
             const dayNameZh = LUNAR_DAYS_ZH[lunarDay - 1] || `${lunarDay}日`;
 
             const festMap = {
-                "1-1": "春节",
-                "1-15": "元宵节",
-                "2-2": "龙抬头",
-                "5-5": "端午节",
-                "7-7": "七夕节",
-                "7-15": "中元节",
-                "8-15": "中秋节",
-                "9-9": "重阳节",
-                "12-8": "腊八节",
-                "12-23": "小年"
+                "1-1": "春节", "1-15": "元宵节", "2-2": "龙抬头", "5-5": "端午节",
+                "7-7": "七夕节", "7-15": "中元节", "8-15": "中秋节", "9-9": "重阳节",
+                "12-8": "腊八节", "12-23": "小年"
             };
             let isEve = false;
             if (depth === 0) {
@@ -2186,15 +2017,8 @@
             const festivalZh = isEve ? "除夕" : (isLeap ? "" : (festMap[`${lunarMonth}-${lunarDay}`] || ""));
 
             return {
-                year: lunarYear,
-                month: lunarMonth,
-                day: lunarDay,
-                isLeap,
-                gzYear,
-                zodiac,
-                monthNameZh,
-                dayNameZh,
-                festivalZh,
+                year: lunarYear, month: lunarMonth, day: lunarDay, isLeap,
+                gzYear, zodiac, monthNameZh, dayNameZh, festivalZh,
                 monthNameEn: `${isLeap ? 'Leap ' : ''}${LUNAR_MONTHS_EN[lunarMonth - 1]} Mo`
             };
         }
@@ -2325,7 +2149,7 @@
             }
             let displayCity = weatherState.city;
             if (currentLang === 'zh') {
-                const cityMap = { "Singapore": "新加坡", "Santa Clara": "圣克拉拉", "San Jose": "圣何塞", "Beijing": "北京", "Shanghai": "上海", "Shenzhen": "深圳", "Guangzhou": "广州", "Hangzhou": "杭州", "Chengdu": "成都", "Hong Kong": "香港", "Huzhou": "湖州", "Tokyo": "东京", "Jiaxing": "嘉兴" };
+                const cityMap = { "Singapore": "新加坡", "Santa Clara": "圣克拉拉", "San Jose": "圣何塞", "Beijing": "北京", "Shanghai": "上海", "Shenzhen": "深圳", "Guangzhou": "广州", "Hangzhou": "杭州", "Chengdu": "成都", "Hong Kong": "香港", "Huzhou": "湖州", "Tokyo": "东京" };
                 displayCity = cityMap[displayCity] || displayCity.replace(/Province|City/gi, "").trim();
             }
             const code = weatherState.code;
@@ -2339,6 +2163,7 @@
             el.innerHTML = `<i class="fas ${icon}"></i> <span>${escapeHtml(displayCity)} · ${escapeHtml(t(descKey))} ${escapeHtml(weatherState.temp)}°C</span>`;
         }
 
+        // --- 7. 搜索引擎 ---
         const engines = {
             google: { action: 'https://www.google.com/search', name: 'q', placeholderKey: 'searchGoogle', icon: 'fab fa-google text-blue-400' },
             bing: { action: 'https://cn.bing.com/search', name: 'q', placeholderKey: 'searchBing', icon: 'fab fa-microsoft text-teal-400' },
@@ -2364,24 +2189,20 @@
             document.getElementById('engine-menu')?.classList.add('hidden');
         }
 
-        // 扩充预设站点库（新增主流影视、网盘、AI、工具站点，并内置官方高清图标直链）
+        // --- 8. 分类与标签弹窗 + 自动匹配图表 ---
         const QUICK_SITE_PRESETS = [
-            { name: 'GitHub', aliases: ['github', 'gh', '代码'], url: 'https://github.com', iconClass: 'fab fa-github', color: 'text-slate-200', iconUrl: 'https://github.githubassets.com/favicons/favicon.svg' },
-            { name: 'YouTube', aliases: ['youtube', 'yt', '油管'], url: 'https://www.youtube.com', iconClass: 'fab fa-youtube', color: 'text-red-400', iconUrl: 'https://www.youtube.com/s/desktop/28b0985e/img/favicon_144x144.png' },
-            { name: 'Bilibili', aliases: ['bilibili', 'b站', '哔哩哔哩', 'bili'], url: 'https://www.bilibili.com', iconClass: 'fas fa-tv', color: 'text-pink-400', iconUrl: 'https://www.bilibili.com/favicon.ico' },
-            { name: 'ChatGPT', aliases: ['chatgpt', 'openai', 'gpt'], url: 'https://chatgpt.com', iconClass: 'fas fa-robot', color: 'text-emerald-400', iconUrl: 'https://cdn.oaistatic.com/assets/favicon-miwirzcw.ico' },
-            { name: 'DeepSeek', aliases: ['deepseek', '深度求索', 'ds'], url: 'https://chat.deepseek.com', iconClass: 'fas fa-brain', color: 'text-sky-400', iconUrl: 'https://chat.deepseek.com/favicon.svg' },
-            { name: 'Google', aliases: ['google', '谷歌'], url: 'https://www.google.com', iconClass: 'fab fa-google', color: 'text-blue-400', iconUrl: 'https://www.gstatic.com/images/branding/searchlogo/ico/favicon.ico' },
-            { name: '百度', aliases: ['baidu', '百度'], url: 'https://www.baidu.com', iconClass: 'fas fa-paw', color: 'text-red-400', iconUrl: 'https://www.baidu.com/favicon.ico' },
-            { name: '知乎', aliases: ['zhihu', '知乎'], url: 'https://www.zhihu.com', iconClass: 'fas fa-book-open', color: 'text-sky-400', iconUrl: 'https://static.zhihu.com/heifetz/favicon.ico' },
-            { name: 'Notion', aliases: ['notion', '笔记'], url: 'https://www.notion.so', iconClass: 'fas fa-sticky-note', color: 'text-slate-200', iconUrl: 'https://www.notion.so/images/favicon.ico' },
-            { name: 'X / Twitter', aliases: ['twitter', 'x', '推特'], url: 'https://x.com', iconClass: 'fab fa-twitter', color: 'text-sky-400', iconUrl: 'https://abs.twimg.com/favicons/twitter.3.ico' },
+            { name: 'GitHub', aliases: ['github', 'gh', '代码'], url: 'https://github.com', iconClass: 'fab fa-github', color: 'text-slate-200' },
+            { name: 'YouTube', aliases: ['youtube', 'yt', '油管'], url: 'https://www.youtube.com', iconClass: 'fab fa-youtube', color: 'text-red-400' },
+            { name: 'Bilibili', aliases: ['bilibili', 'b站', '哔哩哔哩', 'bili'], url: 'https://www.bilibili.com', iconClass: 'fas fa-tv', color: 'text-pink-400' },
+            { name: 'ChatGPT', aliases: ['chatgpt', 'openai', 'gpt'], url: 'https://chatgpt.com', iconClass: 'fas fa-robot', color: 'text-emerald-400' },
+            { name: 'Google', aliases: ['google', '谷歌'], url: 'https://www.google.com', iconClass: 'fab fa-google', color: 'text-blue-400' },
+            { name: '百度', aliases: ['baidu', '百度'], url: 'https://www.baidu.com', iconClass: 'fas fa-paw', color: 'text-red-400' },
+            { name: '知乎', aliases: ['zhihu', '知乎'], url: 'https://www.zhihu.com', iconClass: 'fas fa-book-open', color: 'text-sky-400' },
+            { name: 'Notion', aliases: ['notion', '笔记'], url: 'https://www.notion.so', iconClass: 'fas fa-sticky-note', color: 'text-slate-200' },
+            { name: 'X / Twitter', aliases: ['twitter', 'x', '推特'], url: 'https://x.com', iconClass: 'fab fa-twitter', color: 'text-sky-400' },
             { name: 'Discord', aliases: ['discord', 'dc'], url: 'https://discord.com/app', iconClass: 'fab fa-discord', color: 'text-indigo-400' },
-            { name: 'Figma', aliases: ['figma', '设计'], url: 'https://www.figma.com', iconClass: 'fab fa-figma', color: 'text-purple-400', iconUrl: 'https://static.figma.com/app/icon/1/favicon.png' },
-            { name: '豆瓣', aliases: ['douban', '豆瓣'], url: 'https://www.douban.com', iconClass: 'fas fa-film', color: 'text-emerald-400', iconUrl: 'https://img1.doubanio.com/favicon.ico' },
-            { name: '爱奇艺', aliases: ['iqiyi', '爱奇艺'], url: 'https://www.iqiyi.com', iconClass: 'fas fa-play-circle', color: 'text-emerald-400', iconUrl: 'https://www.iqiyi.com/favicon.ico' },
-            { name: '腾讯视频', aliases: ['v.qq', '腾讯视频'], url: 'https://v.qq.com', iconClass: 'fas fa-video', color: 'text-amber-400', iconUrl: 'https://v.qq.com/favicon.ico' },
-            { name: 'Netflix', aliases: ['netflix', '奈飞'], url: 'https://www.netflix.com', iconClass: 'fas fa-film', color: 'text-red-500', iconUrl: 'https://assets.nflxext.com/us/ffe/siteui/common/icons/nficon2023.ico' }
+            { name: 'Figma', aliases: ['figma', '设计'], url: 'https://www.figma.com', iconClass: 'fab fa-figma', color: 'text-purple-400' },
+            { name: '豆瓣', aliases: ['douban', '豆瓣'], url: 'https://www.douban.com', iconClass: 'fas fa-film', color: 'text-emerald-400' }
         ];
 
         function findMatchedPreset(text) {
@@ -2410,9 +2231,14 @@
                 normalizedUrl = sanitizeHttpUrl(normalizedUrl, '');
             }
 
-            const candidates = buildFaviconCandidates(normalizedUrl || (matched ? matched.url : ''), nameVal);
-            const iconUrl = candidates[0] || '';
-            return { matched, normalizedUrl, iconUrl, candidates };
+            let iconUrl = '';
+            if (matched && matched.iconUrl) {
+                iconUrl = sanitizeHttpUrl(matched.iconUrl, '');
+            } else if (normalizedUrl) {
+                const candidates = getFaviconCandidates(normalizedUrl, '');
+                iconUrl = candidates[0] || '';
+            }
+            return { matched, normalizedUrl, iconUrl };
         }
 
         function renderQuickSitePresets() {
@@ -2438,10 +2264,8 @@
             if (!preset) return;
             const nameInput = document.getElementById('site-name');
             const urlInput = document.getElementById('site-url');
-            const iconInput = document.getElementById('site-icon-url');
             if (nameInput) nameInput.value = preset.name;
             if (urlInput) urlInput.value = preset.url;
-            if (iconInput && preset.iconUrl) iconInput.value = preset.iconUrl;
             updateMatchedIconPreview();
             renderQuickSitePresets();
             renderTabMatchChart();
@@ -2464,8 +2288,8 @@
         function getTabCategoryLabel(matched, host) {
             const s = `${matched ? matched.name : ''} ${host || ''}`.toLowerCase();
             if (/github|gitlab|figma|notion|code|dev/.test(s)) return '开发/协作';
-            if (/chatgpt|openai|ai|claude|gemini|deepseek/.test(s)) return 'AI 助手';
-            if (/youtube|bilibili|b站|douban|tv|video|iqiyi|netflix|movie/.test(s)) return '影音娱乐';
+            if (/chatgpt|openai|ai|claude|gemini/.test(s)) return 'AI 助手';
+            if (/youtube|bilibili|b站|douban|tv|video/.test(s)) return '影音娱乐';
             if (/twitter|x\.com|discord|zhihu|知乎|social/.test(s)) return '社区/社交';
             if (/google|baidu|百度|bing/.test(s)) return '搜索/门户';
             return '常规站点';
@@ -2477,45 +2301,53 @@
             const nameVal = (document.getElementById('site-name')?.value || '').trim();
             const urlVal = (document.getElementById('site-url')?.value || '').trim();
             const enabled = isAutoMatchTabEnabled();
-            const { matched, normalizedUrl, candidates } = autoMatchTabIconAndUrl(nameVal, urlVal);
+            const { matched, normalizedUrl, iconUrl } = autoMatchTabIconAndUrl(nameVal, urlVal);
             let host = '';
             try {
                 if (normalizedUrl) host = new URL(normalizedUrl).hostname.replace(/^www\./, '');
             } catch (e) {}
 
             if (!enabled) {
-                box.innerHTML = `<div class="flex items-center justify-between text-slate-400"><span>自动图标匹配已关闭</span><span class="px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300 text-[10px]">已停用</span></div>`;
+                box.innerHTML = `<div class="flex items-center justify-between text-slate-400"><span>标签页自动匹配已关闭</span><span class="px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300 text-[10px]">已停用</span></div>`;
                 return;
             }
 
             if (!nameVal && !urlVal) {
                 box.innerHTML = `
                     <div class="flex items-center justify-between text-slate-400">
-                        <span>支持 iowen / Yandex / 站点原生 / 首字兜底 4 级识别</span>
-                        <span class="text-indigo-400 font-semibold">就绪</span>
+                        <span>输入网站名称或网址，自动匹配标签页图标与图表</span>
+                        <span class="text-indigo-400 font-semibold">待匹配</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 pt-1">
+                        <div class="bg-slate-900/80 rounded-lg p-1.5 border border-slate-700/50"><div class="text-[10px] text-slate-400">预设库</div><div class="h-1.5 rounded bg-indigo-500/40 mt-1 w-1/2"></div></div>
+                        <div class="bg-slate-900/80 rounded-lg p-1.5 border border-slate-700/50"><div class="text-[10px] text-slate-400">多源图标</div><div class="h-1.5 rounded bg-emerald-500/40 mt-1 w-1/3"></div></div>
+                        <div class="bg-slate-900/80 rounded-lg p-1.5 border border-slate-700/50"><div class="text-[10px] text-slate-400">分类标签</div><div class="h-1.5 rounded bg-amber-500/40 mt-1 w-2/3"></div></div>
                     </div>
                 `;
                 return;
             }
 
-            const score = matched ? 98 : (host ? 86 : 50);
+            const score = matched ? 96 : (host ? 82 : 45);
             const category = getTabCategoryLabel(matched, host);
-            const primaryIcon = candidates[0] || '';
-            const restJson = escapeHtml(JSON.stringify(candidates.slice(1)));
-            const iconBadge = primaryIcon
-                ? `<img src="${escapeHtml(primaryIcon)}" data-fallbacks="${restJson}" data-fb-step="0" data-fb-type="char" data-fb-payload="${escapeHtml(nameVal || host || '?')}" onerror="handleLinkIconError(this)" class="w-4 h-4 rounded object-contain" alt="tab-icon" />`
-                : (matched ? `<i class="${escapeHtml(matched.iconClass)} ${escapeHtml(matched.color)} text-sm"></i>` : `<i class="fas fa-globe text-indigo-400 text-sm"></i>`);
+            const iconBadge = matched
+                ? `<i class="${escapeHtml(matched.iconClass)} ${escapeHtml(matched.color)} text-sm"></i>`
+                : (iconUrl ? `<img src="${escapeHtml(iconUrl)}" onerror="this.style.display='none'" class="w-4 h-4 rounded object-contain" alt="tab-icon" />` : `<i class="fas fa-globe text-indigo-400 text-sm"></i>`);
 
             box.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-6 h-6 rounded-lg bg-white/95 border border-slate-700 flex items-center justify-center shrink-0 overflow-hidden p-0.5">${iconBadge}</span>
+                        <span class="w-6 h-6 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">${iconBadge}</span>
                         <div class="truncate">
                             <div class="font-semibold text-slate-100 truncate">${escapeHtml(matched ? matched.name : (nameVal || host))}</div>
-                            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(host || '等待有效网址')} · ${escapeHtml(category)} (${candidates.length} 备选源)</div>
+                            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(host || '等待有效网址')} · ${escapeHtml(category)}</div>
                         </div>
                     </div>
-                    <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold text-[10px] shrink-0">命中率 ${score}%</span>
+                    <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold text-[10px] shrink-0">匹配度 ${score}%</span>
+                </div>
+                <div class="pt-1">
+                    <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-700/60">
+                        <div class="h-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 transition-all duration-300" style="width: ${score}%;"></div>
+                    </div>
                 </div>
             `;
         }
@@ -2523,10 +2355,8 @@
         function handleSiteUrlInput(val) {
             if (isAutoMatchTabEnabled()) {
                 const nameInput = document.getElementById('site-name');
-                const iconInput = document.getElementById('site-icon-url');
-                const { matched, iconUrl } = autoMatchTabIconAndUrl(nameInput ? nameInput.value : '', val);
+                const { matched } = autoMatchTabIconAndUrl(nameInput ? nameInput.value : '', val);
                 if (matched && nameInput && !nameInput.value.trim()) nameInput.value = matched.name;
-                if (iconUrl && iconInput && !iconInput.value.trim()) iconInput.value = iconUrl;
             }
             updateMatchedIconPreview();
             renderQuickSitePresets();
@@ -2535,11 +2365,9 @@
 
         function autoMatchSiteByName(val) {
             const urlInput = document.getElementById('site-url');
-            const iconInput = document.getElementById('site-icon-url');
             if (isAutoMatchTabEnabled()) {
-                const { matched, normalizedUrl, iconUrl } = autoMatchTabIconAndUrl(val, urlInput ? urlInput.value : '');
+                const { matched, normalizedUrl } = autoMatchTabIconAndUrl(val, urlInput ? urlInput.value : '');
                 if (matched && urlInput && !urlInput.value.trim()) urlInput.value = normalizedUrl || matched.url;
-                if (iconUrl && iconInput && !iconInput.value.trim()) iconInput.value = iconUrl;
             }
             updateMatchedIconPreview();
             renderQuickSitePresets();
@@ -2566,15 +2394,20 @@
                 preview.innerHTML = '';
                 return;
             }
-            if (customIconUrl && customIconUrl !== '#') {
-                preview.innerHTML = `<img src="${escapeHtml(customIconUrl)}" onerror="this.style.display='none'" class="w-3.5 h-3.5 rounded object-contain" alt="icon" /> <span>已配图标</span>`;
+            const matched = findMatchedPreset(nameVal) || findMatchedPreset(rawUrl);
+            if (customIconUrl) {
+                preview.innerHTML = `<img src="${escapeHtml(customIconUrl)}" onerror="this.style.display='none'" class="w-3.5 h-3.5 rounded object-contain" alt="icon" /> <span>自定义图标</span>`;
                 return;
             }
-            const candidates = buildFaviconCandidates(rawUrl, nameVal);
-            if (candidates.length > 0) {
-                preview.innerHTML = `<img src="${escapeHtml(candidates[0])}" onerror="this.style.display='none'" class="w-3.5 h-3.5 rounded object-contain" alt="icon" /> <span>自动探测</span>`;
+            const normalized = sanitizeHttpUrl(rawUrl || (matched ? matched.url : ''), '');
+            const host = extractShortHost(normalized);
+            if (host) {
+                const faHtml = matched ? `<i class="${escapeHtml(matched.iconClass)} ${escapeHtml(matched.color)}"></i>` : `<i class="fas fa-globe text-indigo-400"></i>`;
+                const candidates = getFaviconCandidates(normalized, '');
+                const firstSrc = candidates[0] || '';
+                preview.innerHTML = `${faHtml} ${firstSrc ? `<img src="${escapeHtml(firstSrc)}" onerror="this.style.display='none'" class="w-3.5 h-3.5 rounded object-contain" alt="icon" />` : ''} <span>${escapeHtml(host)}</span>`;
             } else {
-                preview.innerHTML = '';
+                preview.innerHTML = matched ? `<i class="${escapeHtml(matched.iconClass)} ${escapeHtml(matched.color)}"></i> <span>${escapeHtml(matched.name)}</span>` : '';
             }
         }
 
@@ -2697,7 +2530,7 @@
             }
             const safeIcon = icon ? sanitizeHttpUrl(icon, '') : '';
 
-            const linkData = safeIcon && safeIcon !== '#' ? { name, url: safeUrl, icon: safeIcon } : { name, url: safeUrl };
+            const linkData = safeIcon ? { name, url: safeUrl, icon: safeIcon } : { name, url: safeUrl };
             const destSec = secs.find(s => s.id === chosenSecId);
             if (!destSec) return;
             if (!Array.isArray(destSec.links)) destSec.links = [];
@@ -2719,6 +2552,7 @@
             closeModal();
         }
 
+        // --- 9. 账号管理系统 ---
         const ACCOUNT_USERS_KEY = 'nav_account_users_v1';
         const ACCOUNT_ACTIVE_KEY = 'nav_active_account_v1';
         let currentAuthTab = 'login';
@@ -2739,11 +2573,8 @@
         }
 
         function getAccountUsers() {
-            try {
-                return JSON.parse(localStorage.getItem(ACCOUNT_USERS_KEY) || '{}');
-            } catch (e) {
-                return {};
-            }
+            try { return JSON.parse(localStorage.getItem(ACCOUNT_USERS_KEY) || '{}'); }
+            catch (e) { return {}; }
         }
 
         function saveAccountUsers(users) {
@@ -2771,8 +2602,6 @@
                 activeCategoryTab: activeCategoryTab,
                 tabIconSize: tabIconSize,
                 tabIconShape: tabIconShape,
-                tabCols: tabCols,
-                dailyAutoWallpaper: dailyAutoWallpaper,
                 appearanceSettings: Object.assign({}, DEFAULT_APPEARANCE, appearanceSettings),
                 updatedAt: new Date().toISOString()
             };
@@ -2804,14 +2633,6 @@
             if (VALID_ICON_SHAPES.includes(snap.tabIconShape)) {
                 tabIconShape = snap.tabIconShape;
                 localStorage.setItem('nav_tab_icon_shape', tabIconShape);
-            }
-            if (VALID_TAB_COLS.includes(String(snap.tabCols))) {
-                tabCols = String(snap.tabCols);
-                localStorage.setItem('nav_tab_cols', tabCols);
-            }
-            if (typeof snap.dailyAutoWallpaper === 'boolean') {
-                dailyAutoWallpaper = snap.dailyAutoWallpaper;
-                localStorage.setItem('nav_daily_auto_wp', dailyAutoWallpaper ? 'true' : 'false');
             }
             if (snap.weatherLocationConfig && typeof snap.weatherLocationConfig === 'object') {
                 weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION, snap.weatherLocationConfig);
@@ -2858,8 +2679,8 @@
             updateEditSwitchUI();
             applyModuleVisibility();
             syncWeatherLocationUI();
-            syncAppearanceUI(false);
             syncNavLayoutUI();
+            syncAppearanceUI(false);
             renderDynamicSections();
             renderSettingsSectionEditor();
             updateClockAndGreeting();
@@ -3076,6 +2897,7 @@
             }
         }
 
+        // --- 全局键盘事件（含 / 搜索、Alt+E 编辑、Alt+, 设置） & 初始化 ---
         document.addEventListener('click', () => {
             document.getElementById('engine-menu')?.classList.add('hidden');
             document.getElementById('theme-panel')?.classList.add('hidden');
@@ -3094,32 +2916,41 @@
                 }
                 document.getElementById('engine-menu')?.classList.add('hidden');
                 document.getElementById('theme-panel')?.classList.add('hidden');
+                return;
+            }
+
+            if (e.altKey && (e.key === 'e' || e.key === 'E' || e.code === 'KeyE')) {
+                e.preventDefault();
+                toggleEditMode();
+                return;
+            }
+
+            if (e.altKey && (e.key === ',' || e.key === 'Comma' || e.code === 'Comma')) {
+                e.preventDefault();
+                const panel = document.getElementById('theme-panel');
+                document.getElementById('engine-menu')?.classList.add('hidden');
+                panel?.classList.toggle('hidden');
+                if (panel && !panel.classList.contains('hidden')) {
+                    setSettingsTab(currentSettingsTab);
+                    renderSettingsSectionEditor();
+                    renderAccountUI();
+                }
+                return;
+            }
+
+            if (!isModalOpen && !isTyping && e.key === '/') {
+                const searchInput = document.getElementById('search-input');
+                if (searchInput && !document.getElementById('search-section-block')?.classList.contains('hidden')) {
+                    e.preventDefault();
+                    searchInput.focus();
+                    searchInput.select();
+                }
             }
 
             if (e.key === 'Enter' && isModalOpen) {
                 if (activeTag !== 'select' && activeTag !== 'textarea' && activeTag !== 'button') {
                     e.preventDefault();
                     confirmModalSave();
-                }
-                return;
-            }
-
-            // 快捷键支持：Alt+E 切换编辑模式，Alt+, 开关设置，/ 聚焦搜索框
-            if (e.altKey && (e.key === 'e' || e.key === 'E')) {
-                e.preventDefault();
-                toggleEditMode();
-            } else if (e.altKey && e.key === ',') {
-                e.preventDefault();
-                const panel = document.getElementById('theme-panel');
-                if (panel) {
-                    panel.classList.toggle('hidden');
-                    if (!panel.classList.contains('hidden')) switchSettingsTab(currentSettingsTab);
-                }
-            } else if (e.key === '/' && !isTyping && !isModalOpen) {
-                const searchInput = document.getElementById('search-input');
-                if (searchInput && moduleVisibility.search !== false) {
-                    e.preventDefault();
-                    searchInput.focus();
                 }
             }
         });
