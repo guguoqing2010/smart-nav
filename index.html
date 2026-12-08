@@ -100,6 +100,11 @@
                 <button type="button" onclick="resetAppearanceSettings()" class="text-[11px] text-slate-400 hover:text-amber-400 transition-colors cursor-pointer" data-i18n="resetAll">恢复默认</button>
             </div>
 
+            <div id="settings-lock-banner" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-[11px] text-amber-200 flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1.5"><i class="fas fa-lock text-amber-400"></i><span>游客模式下已锁定设置，请先登录账号</span></span>
+                <button type="button" onclick="focusAccountLoginBox('请登录或注册账号以解锁设置')" class="px-2 py-0.5 rounded-md bg-amber-500/25 hover:bg-amber-500/40 text-amber-100 font-medium cursor-pointer shrink-0">去登录</button>
+            </div>
+
             <!-- 1. 首页组件开关：时间 / 标题 / 农历 / 天气功能 / 搜索 -->
             <div class="space-y-2 border-b border-slate-800 pb-3">
                 <div class="text-[11px] font-bold text-slate-300 flex items-center justify-between">
@@ -763,7 +768,58 @@
             scheduleAccountSnapshotSync();
         }
 
+        function isAccountLoggedIn() {
+            return Boolean(getActiveAccountId());
+        }
+
+        function focusAccountLoginBox(message = '请先登录账号后再修改设置') {
+            const panel = document.getElementById('theme-panel');
+            if (panel) panel.classList.remove('hidden');
+            switchAccountAuthTab('login');
+            setAccountFeedback(message, true);
+            const accBlock = document.getElementById('account-settings-block');
+            accBlock?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            setTimeout(() => document.getElementById('acc-username-input')?.focus(), 120);
+        }
+
+        function requireLoggedIn(actionDesc = '修改设置') {
+            if (isAccountLoggedIn()) return true;
+            focusAccountLoginBox(`请先登录后再${actionDesc}`);
+            return false;
+        }
+
+        function syncSettingsLockUI() {
+            const loggedIn = isAccountLoggedIn();
+            const panel = document.getElementById('theme-panel');
+            const banner = document.getElementById('settings-lock-banner');
+            if (banner) banner.classList.toggle('hidden', loggedIn);
+
+            if (panel) {
+                const accountBlock = document.getElementById('account-settings-block');
+                panel.querySelectorAll('input, select, button').forEach(el => {
+                    if (el.id === 'account-backup-file-input') return;
+                    if (banner && banner.contains(el)) return;
+                    if (accountBlock && accountBlock.contains(el)) return;
+
+                    el.disabled = !loggedIn;
+                    el.classList.toggle('opacity-45', !loggedIn);
+                    el.classList.toggle('cursor-not-allowed', !loggedIn);
+                });
+            }
+
+            if (!loggedIn && localStorage.getItem('nav_edit_mode') === 'true') {
+                localStorage.setItem('nav_edit_mode', 'false');
+                expandedDynamicSections = {};
+                dragType = null;
+                dragSecId = null;
+                dragLinkIdx = null;
+                updateEditSwitchUI();
+                renderDynamicSections();
+            }
+        }
+
         function setLanguage(lang) {
+            if (!requireLoggedIn('切换语言')) return;
             currentLang = lang === 'en' ? 'en' : 'zh';
             localStorage.setItem('nav_lang', currentLang);
             document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
@@ -774,6 +830,7 @@
 
         // --- 1. 首页模块显隐开关 ---
         function setModuleVisibility(key, visible) {
+            if (!requireLoggedIn('修改首页模块开关')) { applyModuleVisibility(); return; }
             moduleVisibility[key] = !!visible;
             localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
             applyModuleVisibility();
@@ -845,6 +902,7 @@
         }
 
         function toggleCustomWeatherLocation(enabled) {
+            if (!requireLoggedIn('修改天气地点开关')) { syncWeatherLocationUI(); return; }
             weatherLocationConfig.customEnabled = !!enabled;
             saveWeatherLocationConfig();
             syncWeatherLocationUI();
@@ -852,6 +910,7 @@
         }
 
         function applyCustomWeatherCity() {
+            if (!requireLoggedIn('修改天气地点')) return;
             const input = document.getElementById('weather-city-input');
             const cityVal = (input?.value || '').trim();
             if (!cityVal) {
@@ -867,7 +926,7 @@
 
         // --- 2. 编辑模式 ---
         function updateEditSwitchUI() {
-            const isEdit = localStorage.getItem('nav_edit_mode') === 'true';
+            const isEdit = isAccountLoggedIn() && localStorage.getItem('nav_edit_mode') === 'true';
             const track = document.getElementById('edit-switch-track');
             const knob = document.getElementById('edit-switch-knob');
             const label = document.getElementById('edit-switch-label');
@@ -897,6 +956,7 @@
         }
 
         function toggleEditMode() {
+            if (!requireLoggedIn('切换编辑模式')) return;
             const nextEdit = localStorage.getItem('nav_edit_mode') !== 'true';
             localStorage.setItem('nav_edit_mode', nextEdit ? 'true' : 'false');
             if (!nextEdit) {
@@ -912,7 +972,7 @@
         // --- 3. 拖拽排序 ---
         function handleDragStart(e, type, secId, linkIdx = null) {
             e.stopPropagation();
-            if (localStorage.getItem('nav_edit_mode') !== 'true') {
+            if (!isAccountLoggedIn() || localStorage.getItem('nav_edit_mode') !== 'true') {
                 e.preventDefault();
                 return;
             }
@@ -945,7 +1005,7 @@
         function handleDrop(e, type, targetSecId, targetLinkIdx = null) {
             e.stopPropagation();
             e.preventDefault();
-            if (localStorage.getItem('nav_edit_mode') !== 'true') return;
+            if (!isAccountLoggedIn() || localStorage.getItem('nav_edit_mode') !== 'true') return;
 
             const secs = (cloudConfig.dynamicSections || []).slice();
             if (dragType === 'section' && type === 'section') {
@@ -995,6 +1055,7 @@
         let currentWallpaperSource = 'all';
 
         function setWallpaperSource(srcKey) {
+            if (!requireLoggedIn('切换壁纸图源')) return;
             currentWallpaperSource = srcKey;
             document.querySelectorAll('.wp-src-tab').forEach(btn => {
                 const active = btn.getAttribute('data-source') === srcKey;
@@ -1061,6 +1122,7 @@
         window.addEventListener('resize', applyGridColumnsClass);
 
         function setGridCols(cols) {
+            if (!requireLoggedIn('调整大屏分类列数')) return;
             appearanceSettings.gridCols = Math.max(2, Math.min(6, Number(cols) || 4));
             saveAppearanceSettings();
             applyGridColumnsClass();
@@ -1071,6 +1133,7 @@
         }, 120);
 
         function setCardMaxRows(rows, shouldRender = true) {
+            if (shouldRender && !requireLoggedIn('调整卡片折叠行数')) { syncAppearanceUI(false); return; }
             appearanceSettings.cardMaxRows = Math.max(1, Math.min(8, Number(rows) || 3));
             saveAppearanceSettings();
             const slider = document.getElementById('card-rows-slider');
@@ -1080,7 +1143,8 @@
             if (shouldRender) debouncedSectionRender();
         }
 
-        function setCardOpacity(pct) {
+        function setCardOpacity(pct, skipAuth = false) {
+            if (!skipAuth && !requireLoggedIn('调整卡片透明度')) { const s = document.getElementById('opacity-slider'); if (s) s.value = appearanceSettings.cardOpacity; return; }
             const parsed = Number(pct);
             const val = Number.isNaN(parsed) ? 45 : Math.max(0, Math.min(95, parsed));
             appearanceSettings.cardOpacity = val;
@@ -1093,6 +1157,7 @@
         }
 
         function selectPresetBg(presetId) {
+            if (!requireLoggedIn('更换预设壁纸')) return;
             const found = WALLPAPER_SOURCES.find(w => w.id === presetId);
             if (!found) return;
             const safeUrl = sanitizeHttpUrl(found.url, '');
@@ -1111,11 +1176,12 @@
         function syncAppearanceUI(shouldRenderSections = false) {
             applyGridColumnsClass();
             setCardMaxRows(appearanceSettings.cardMaxRows, shouldRenderSections);
-            setCardOpacity(appearanceSettings.cardOpacity);
+            setCardOpacity(appearanceSettings.cardOpacity, true);
             renderWallpaperPresets();
         }
 
         function resetAppearanceSettings() {
+            if (!requireLoggedIn('恢复默认设置')) return;
             appearanceSettings = Object.assign({}, DEFAULT_APPEARANCE);
             moduleVisibility = Object.assign({}, DEFAULT_MODULES);
             weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION);
@@ -1269,6 +1335,7 @@
         }
 
         function setBaseTheme(themeName) {
+            if (!requireLoggedIn('切换色彩模式')) return;
             const safeTheme = themeName === 'theme-light' ? 'theme-light' : 'theme-dark';
             document.body.classList.remove('theme-light', 'theme-dark');
             document.body.classList.add(safeTheme);
@@ -1289,6 +1356,7 @@
         }
 
         function applyCustomBg() {
+            if (!requireLoggedIn('应用自定义壁纸')) return;
             const rawInput = document.getElementById('custom-bg-input')?.value.trim() || '';
             const safeUrl = sanitizeHttpUrl(rawInput, '');
             if (!rawInput || !safeUrl || safeUrl === '#') return alert(t('validUrlMsg'));
@@ -1303,6 +1371,7 @@
         }
 
         function clearCustomBg() {
+            if (!requireLoggedIn('清除壁纸')) return;
             document.body.style.backgroundImage = '';
             document.body.classList.remove('has-custom-bg');
             localStorage.removeItem('nav_custom_wallpaper');
@@ -1382,6 +1451,7 @@
         }
 
         function deleteSectionById(secId) {
+            if (!requireLoggedIn('删除分类')) return;
             if (!secId) return alert(currentLang === 'zh' ? '请先选择一个分类！' : 'Please select a category first!');
             if (!confirm(t('delSectionConfirm'))) return;
             const secs = (cloudConfig.dynamicSections || []).filter(s => s.id !== secId);
@@ -1390,6 +1460,7 @@
         }
 
         function deleteLinkByIndex(secId, idx) {
+            if (!requireLoggedIn('删除标签')) return;
             if (!confirm(t('delConfirm'))) return;
             const secs = (cloudConfig.dynamicSections || []).slice();
             const sec = secs.find(s => s.id === secId);
@@ -1425,7 +1496,7 @@
             const grid = document.getElementById('main-nav-grid');
             const addBtnCard = document.getElementById('add-section-card');
             const secs = cloudConfig.dynamicSections || [];
-            const isEditMode = localStorage.getItem('nav_edit_mode') === 'true';
+            const isEditMode = isAccountLoggedIn() && localStorage.getItem('nav_edit_mode') === 'true';
 
             secs.forEach((sec) => {
                 const safeSecId = escapeHtml(sec.id);
@@ -1568,6 +1639,7 @@
         };
 
         function setNavLayoutMode(mode) {
+            if (!requireLoggedIn('切换分类展示方式')) return;
             navLayoutMode = mode === 'tabs' ? 'tabs' : 'cards';
             localStorage.setItem('nav_layout_mode', navLayoutMode);
             syncNavLayoutUI();
@@ -1576,6 +1648,7 @@
         }
 
         function setTabIconSize(sizeKey) {
+            if (!requireLoggedIn('调整图标大小')) return;
             if (!VALID_ICON_SIZES.includes(sizeKey)) return;
             tabIconSize = sizeKey;
             localStorage.setItem('nav_tab_icon_size', tabIconSize);
@@ -1585,6 +1658,7 @@
         }
 
         function setTabIconShape(shapeKey) {
+            if (!requireLoggedIn('调整图标形状')) return;
             if (!VALID_ICON_SHAPES.includes(shapeKey)) return;
             tabIconShape = shapeKey;
             localStorage.setItem('nav_tab_icon_shape', tabIconShape);
@@ -1672,7 +1746,7 @@
             if (!barEl || !gridEl) return;
 
             const secs = cloudConfig.dynamicSections || [];
-            const isEditMode = localStorage.getItem('nav_edit_mode') === 'true';
+            const isEditMode = isAccountLoggedIn() && localStorage.getItem('nav_edit_mode') === 'true';
             const sizeMeta = TAB_ICON_SIZE_MAP[tabIconSize] || TAB_ICON_SIZE_MAP.lg;
             const isPillBar = tabIconShape === 'pill';
             const shapeRadiusCls = getTabShapeRadiusClass(tabIconShape);
@@ -2378,6 +2452,7 @@
         }
 
         function openModal(mode, secId = null, linkIndex = null) {
+            if (!requireLoggedIn('编辑分类或标签')) return;
             const secs = cloudConfig.dynamicSections || [];
             if ((mode === 'add-link' || mode === 'edit-link') && secs.length === 0) {
                 alert(currentLang === 'zh' ? '当前还没有分类区域，请先添加分类！' : 'Please create a category first!');
@@ -2444,6 +2519,7 @@
         }
 
         function confirmModalSave() {
+            if (!requireLoggedIn('保存分类或标签')) return;
             const secs = (cloudConfig.dynamicSections || []).slice();
 
             if (modalState.mode === 'add-section' || modalState.mode === 'edit-section') {
@@ -2860,6 +2936,7 @@
                 if (loggedInView) loggedInView.classList.add('hidden');
                 if (loggedOutView) loggedOutView.classList.remove('hidden');
             }
+            syncSettingsLockUI();
         }
 
         // --- 全局键盘事件 & 初始化 ---
