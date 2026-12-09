@@ -14,12 +14,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
-        :root {
-            --card-opacity: 0.45;
-        }
-
         body.theme-light {
-            --card-opacity: 0.72;
             background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
             color: #0f172a;
         }
@@ -31,8 +26,8 @@
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
         }
         body.theme-light .glass-input {
-            background: rgba(255, 255, 255, 0.85);
-            color: #0f172a;
+            background: rgba(0, 0, 0, 0.04);
+            color: #000;
         }
         body.theme-light input::placeholder { color: #94a3b8; }
         body.theme-light #engine-menu { background: #ffffff; border-color: #e2e8f0; }
@@ -51,7 +46,7 @@
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
         }
         body.theme-dark .glass-input {
-            background: rgba(15, 23, 42, 0.68);
+            background: rgba(255, 255, 255, 0.07);
         }
 
         body.has-custom-bg::before {
@@ -62,20 +57,24 @@
             backdrop-filter: none;
             -webkit-backdrop-filter: none;
             z-index: -1;
-            pointer-events: none;
         }
 
         body, .glass-card, .glass-input {
-            transition: background-color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-                        border-color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-                        box-shadow 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-                        transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .dragging {
             opacity: 0.4;
             transform: scale(0.98);
             border: 2px dashed #6366f1 !important;
+        }
+
+        :root {
+            --card-opacity: 0.45;
+        }
+
+        body.theme-light {
+            --card-opacity: 0.72;
         }
 
         body:not(.is-admin) .admin-only {
@@ -98,11 +97,6 @@
                     <i class="fas fa-sliders-h"></i> <span data-i18n="settingsTitle">外观、模块与编辑设置</span>
                 </span>
                 <button type="button" onclick="resetAppearanceSettings()" class="text-[11px] text-slate-400 hover:text-amber-400 transition-colors cursor-pointer" data-i18n="resetAll">恢复默认</button>
-            </div>
-
-            <div id="settings-lock-banner" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-[11px] text-amber-200 flex items-center justify-between gap-2">
-                <span class="flex items-center gap-1.5"><i class="fas fa-lock text-amber-400"></i><span>游客模式下已锁定编辑与设置，请先登录账号</span></span>
-                <button type="button" onclick="focusAccountLoginBox('请登录或注册账号以解锁编辑模式与设置')" class="px-2 py-0.5 rounded-md bg-amber-500/25 hover:bg-amber-500/40 text-amber-100 font-medium cursor-pointer shrink-0">去登录</button>
             </div>
 
             <!-- 1. 首页组件开关：时间 / 标题 / 农历 / 天气功能 / 搜索 -->
@@ -153,7 +147,7 @@
                 </div>
             </div>
 
-            <!-- 1.5 编辑模式开关 -->
+            <!-- 1.5 编辑模式开关（移入设置面板） -->
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <span class="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
                     <i class="fas fa-edit text-indigo-400"></i>
@@ -167,14 +161,31 @@
                 </button>
             </div>
 
-            <!-- 1.8 账号功能（本地多账号切换/注册/登录/导出导入配置） -->
+            <!-- 1.8 账号功能与 /links 云端同步设置 -->
             <div class="space-y-2.5 border-b border-slate-800 pb-3" id="account-settings-block">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
                         <i class="fas fa-user-circle"></i>
-                        <span>账号中心（本地浏览器）</span>
+                        <span>账号中心与云端同步</span>
                     </span>
                     <span id="account-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">游客模式</span>
+                </div>
+
+                <!-- /links 云端同步令牌与手动同步 -->
+                <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 space-y-2">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-slate-300 font-medium flex items-center gap-1.5">
+                            <i class="fas fa-cloud text-sky-400"></i>
+                            <span>云端接口 (/links)</span>
+                        </span>
+                        <span id="cloud-sync-status" class="text-[10px] text-slate-400">就绪</span>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <input type="password" id="cloud-admin-token-input" placeholder="ADMIN_TOKEN" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-500">
+                        <button type="button" onclick="saveCloudTokenFromInput(true)" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-medium cursor-pointer shrink-0 transition-colors">
+                            保存并同步
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 已登录视图 -->
@@ -220,9 +231,9 @@
                     <input type="password" id="acc-password-input" placeholder="密码 (本地账号密码)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
 
                     <div class="flex items-center justify-between gap-2 pt-0.5">
-                        <span id="acc-feedback-msg" class="text-[10px] text-slate-400 truncate">登录后方可开启编辑模式与修改设置</span>
+                        <span id="acc-feedback-msg" class="text-[10px] text-slate-400 truncate">支持多账号独立保存分类、标签与外观</span>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="triggerImportBackup()" class="px-2 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="导入 JSON 备份（需先登录）">
+                            <button type="button" onclick="triggerImportBackup()" class="px-2 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer transition-colors" title="导入 JSON 备份">
                                 <i class="fas fa-upload"></i>
                             </button>
                             <button type="button" id="acc-submit-btn" onclick="submitAccountAuth()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium cursor-pointer transition-colors">
@@ -281,8 +292,8 @@
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-bold text-slate-400" data-i18n="themeTitle">色彩模式</span>
                     <div class="flex gap-1.5">
-                        <button type="button" id="theme-btn-light" onclick="setBaseTheme('theme-light')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-1"><i class="fas fa-sun text-amber-400"></i> <span data-i18n="themeLight">日间</span></button>
-                        <button type="button" id="theme-btn-dark" onclick="setBaseTheme('theme-dark')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-1"><i class="fas fa-moon text-indigo-400"></i> <span data-i18n="themeDark">夜间</span></button>
+                        <button type="button" onclick="setBaseTheme('theme-light')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-1"><i class="fas fa-sun text-amber-400"></i> <span data-i18n="themeLight">日间</span></button>
+                        <button type="button" onclick="setBaseTheme('theme-dark')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-1"><i class="fas fa-moon text-indigo-400"></i> <span data-i18n="themeDark">夜间</span></button>
                     </div>
                 </div>
             </div>
@@ -306,7 +317,7 @@
                     </div>
                 </div>
 
-                <!-- 分类标签栏模式专属：图标大小与图标形状 -->
+                <!-- 分类标签栏模式专属：图标大小（4档）与图标形状（4档含横向长条） -->
                 <div id="tabs-only-icon-settings" class="space-y-2.5 p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60">
                     <div>
                         <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
@@ -394,7 +405,7 @@
     <div class="w-full max-w-[1840px] mx-auto px-4 sm:px-8 lg:px-10 py-10 lg:py-16 flex flex-col items-center">
 
         <!-- 顶部时间 / 标题 / 农历 / 天气区域 -->
-        <div id="hero-header-block" class="text-center mb-8">
+        <div id="hero-header-block" class="text-center mb-8 animate-fade-in">
             <h1 id="clock" class="text-5xl lg:text-7xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 mb-2">00:00:00</h1>
             <div id="hero-subtitle-row" class="flex flex-wrap items-center justify-center gap-3 text-sm md:text-base font-medium tracking-wide opacity-90">
                 <span id="greeting" class="text-indigo-400">正在筹备问候语...</span>
@@ -426,7 +437,7 @@
                         </div>
                     </div>
                     <input type="text" id="search-input" name="q" data-i18n-placeholder="searchGoogle" placeholder="在 Google 中搜索..." autocomplete="off" class="w-full bg-transparent border-none py-4 px-3 focus:outline-none focus:ring-0 text-base">
-                    <button type="submit" aria-label="搜索" class="mr-3 p-2.5 text-slate-400 hover:text-indigo-400 transition-colors cursor-pointer">
+                    <button type="submit" aria-label="搜索" class="mr-3 p-2.5 text-slate-400 hover:text-indigo-400 transition-colors">
                         <i class="fas fa-search text-lg"></i>
                     </button>
                 </div>
@@ -441,7 +452,7 @@
             </div>
         </div>
 
-        <!-- 方式二：横排分类标签栏 + 图标/长条磁贴网格 -->
+        <!-- 方式二：横排分类标签栏 + 方形图标磁贴网格 -->
         <div id="tabbed-nav-container" class="w-full max-w-5xl hidden mb-10 relative z-10">
             <div id="tabbed-category-bar" class="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 mb-8 px-2 select-none"></div>
             <div id="tabbed-tiles-grid" class="flex flex-wrap items-center justify-center gap-3.5 sm:gap-4 px-2"></div>
@@ -532,7 +543,7 @@
     </div>
 
     <script>
-        // --- 0. 安全工具、防抖工具与全局状态 ---
+        // --- 0. 安全工具与全局状态 ---
         function escapeHtml(val) {
             return String(val ?? '')
                 .replace(/&/g, '&amp;')
@@ -545,9 +556,7 @@
         function sanitizeHttpUrl(rawUrl, fallback = '#') {
             const trimmed = String(rawUrl ?? '').trim();
             if (!trimmed) return fallback;
-            const withProto = /^https?:\/\//i.test(trimmed)
-                ? trimmed
-                : (trimmed.startsWith('//') ? 'https:' + trimmed : 'https://' + trimmed);
+            const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : (trimmed.startsWith('//') ? 'https:' + trimmed : 'https://' + trimmed);
             try {
                 const parsed = new URL(withProto);
                 if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -562,52 +571,49 @@
             return /^[a-zA-Z0-9\s_-]+$/.test(cleaned) ? cleaned : '';
         }
 
-        function createDebounce(fn, delay = 250) {
-            let timer = null;
-            return function (...args) {
-                if (timer) clearTimeout(timer);
-                timer = setTimeout(() => {
-                    timer = null;
-                    fn.apply(this, args);
-                }, delay);
-            };
+        const LINKS_ENDPOINT = '/links';
+        const ADMIN_TOKEN_STORAGE_KEY = 'nav_admin_token';
+        const DEFAULT_ADMIN_TOKEN = '982816982814';
+
+        function getAdminToken() {
+            const saved = localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+            return saved !== null ? saved.trim() : DEFAULT_ADMIN_TOKEN;
         }
 
-        function safeJsonParse(raw, fallback) {
-            if (!raw) return fallback;
-            try {
-                return JSON.parse(raw);
-            } catch (e) {
-                return fallback;
+        function setCloudSyncStatus(text, type = 'info') {
+            const el = document.getElementById('cloud-sync-status');
+            if (!el) return;
+            const colorMap = {
+                info: 'text-slate-400',
+                ok: 'text-emerald-400',
+                warn: 'text-amber-400',
+                err: 'text-rose-400'
+            };
+            el.className = `text-[10px] ${colorMap[type] || colorMap.info}`;
+            el.innerText = text;
+        }
+
+        function syncTokenInputUI() {
+            const input = document.getElementById('cloud-admin-token-input');
+            if (input && document.activeElement !== input) {
+                input.value = getAdminToken();
             }
         }
 
-        const DEFAULT_MODULES = {
-            clock: true,
-            title: true,
-            lunar: true,
-            weather: true,
-            search: true
-        };
+        async function saveCloudTokenFromInput(shouldPushNow = false) {
+            const input = document.getElementById('cloud-admin-token-input');
+            const val = (input?.value || '').trim();
+            localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, val);
+            setCloudSyncStatus('令牌已保存', 'ok');
+            if (shouldPushNow) {
+                await syncLinksToCloud(cloudConfig.dynamicSections || []);
+            }
+        }
 
-        const DEFAULT_WEATHER_LOCATION = {
-            customEnabled: false,
-            city: ''
-        };
-
-        const DEFAULT_APPEARANCE = {
-            gridCols: 4,
-            cardMaxRows: 3,
-            cardOpacity: 45
-        };
-
-        const VALID_ICON_SIZES = ['sm', 'md', 'lg', 'xl'];
-        const VALID_ICON_SHAPES = ['rounded', 'circle', 'square', 'pill'];
-
-        let currentLang = localStorage.getItem('nav_lang') === 'en' ? 'en' : 'zh';
+        let currentLang = localStorage.getItem('nav_lang') || 'zh';
         let expandedDynamicSections = {};
         let currentEngineKey = 'google';
-        let cloudConfig = { wallpaper: "", dynamicSections: [], updatedAt: 0 };
+        let cloudConfig = { wallpaper: "", dynamicSections: [] };
 
         let modalState = { mode: 'add-link', secId: null, linkIndex: null };
         let selectedSettingsSecId = null;
@@ -616,12 +622,25 @@
         let dragSecId = null;
         let dragLinkIdx = null;
 
-        let moduleVisibility = Object.assign({}, DEFAULT_MODULES, safeJsonParse(localStorage.getItem('nav_module_visibility'), {}));
-        let weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION, safeJsonParse(localStorage.getItem('nav_weather_location'), {}));
-        let appearanceSettings = Object.assign({}, DEFAULT_APPEARANCE, safeJsonParse(localStorage.getItem('nav_appearance_settings'), {}));
+        const DEFAULT_MODULES = {
+            clock: true,
+            title: true,
+            lunar: true,
+            weather: true,
+            search: true
+        };
+        let moduleVisibility = Object.assign({}, DEFAULT_MODULES, JSON.parse(localStorage.getItem('nav_module_visibility') || '{}'));
+
+        const DEFAULT_WEATHER_LOCATION = {
+            customEnabled: false,
+            city: ''
+        };
+        let weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION, JSON.parse(localStorage.getItem('nav_weather_location') || '{}'));
 
         let navLayoutMode = localStorage.getItem('nav_layout_mode') === 'tabs' ? 'tabs' : 'cards';
         let activeCategoryTab = localStorage.getItem('nav_active_category_tab') || 'all';
+        const VALID_ICON_SIZES = ['sm', 'md', 'lg', 'xl'];
+        const VALID_ICON_SHAPES = ['rounded', 'circle', 'square', 'pill'];
         let tabIconSize = VALID_ICON_SIZES.includes(localStorage.getItem('nav_tab_icon_size')) ? localStorage.getItem('nav_tab_icon_size') : 'lg';
         let tabIconShape = VALID_ICON_SHAPES.includes(localStorage.getItem('nav_tab_icon_shape')) ? localStorage.getItem('nav_tab_icon_shape') : 'rounded';
 
@@ -632,7 +651,7 @@
                 modClock: "时间", modTitle: "标题", modLunar: "农历", modWeather: "天气功能", modSearch: "搜索",
                 weatherCustomLocSwitch: "修改天气地点", weatherCityPlace: "输入城市名（如：北京、上海、Tokyo）",
                 weatherAutoStatus: "当前使用自动定位", weatherCustomStatus: "当前指定地点：", weatherCityNotFound: "未找到该城市，请尝试更精确的名称", weatherCityRequired: "请输入城市名称",
-                themeLight: "日间", themeDark: "夜间", bgTitle: "自定义背景 (全站同步)", bgInputPlace: "输入图片网址 https://...",
+                themeLight: "日间", themeDark: "夜间", bgTitle: "自定义背景 (本地缓存)", bgInputPlace: "输入图片网址 https://...",
                 applyBtn: "应用", clearBg: "清除壁纸", weatherLoading: "正在定位测算天气...",
                 enGoogle: "谷歌 Google", enBing: "必应 Bing", enBaidu: "百度 Baidu", searchGoogle: "在 Google 中搜索...", searchBing: "在 必应 Bing 中搜索...", searchBaidu: "在 百度 Baidu 中搜索...", searchGithub: "在 GitHub 中搜索仓库...",
                 addCloud: "添加", expandMore: "展开显示更多", collapseMore: "收起部分站点",
@@ -641,7 +660,7 @@
                 siteName: "网站名称", siteNamePlace: "例如：百度、GitHub、B站...",
                 siteUrl: "网站网址 (URL)", siteIconUrl: "自定义图标图片链接 (选填)", siteIconSwitch: "启用图片链接",
                 siteIconUrlPlace: "https://.../icon.png (留空则自动匹配图标)",
-                btnCancel: "取消", btnSave: "保存", noCloudLinks: "暂无链接，登录账号开启编辑模式后添加标签",
+                btnCancel: "取消", btnSave: "保存", noCloudLinks: "暂无链接，点击右上角「添加」或去设置中添加标签",
                 delConfirm: "确定要删除这个标签吗？",
                 weatherCloudy: "多云", weatherClear: "晴朗", weatherRain: "阵雨", weatherSnow: "降雪", weatherThunder: "雷阵雨", weatherDefault: "风调雨顺 · 晴", validUrlMsg: "提示：请输入有效的网址！",
                 addSectionBtn: "添加分类区域", delSectionConfirm: "确定要删除整个分类及其所有标签吗？",
@@ -658,7 +677,7 @@
                 modClock: "Clock", modTitle: "Greeting", modLunar: "Lunar", modWeather: "Weather", modSearch: "Search",
                 weatherCustomLocSwitch: "Custom Weather Location", weatherCityPlace: "City name (e.g. Beijing, Shanghai, Tokyo)",
                 weatherAutoStatus: "Using auto location", weatherCustomStatus: "Custom location: ", weatherCityNotFound: "City not found, try a more specific name", weatherCityRequired: "Please enter a city name",
-                themeLight: "Light", themeDark: "Dark", bgTitle: "Custom Wallpaper (Cloud Sync)", bgInputPlace: "Image URL https://...",
+                themeLight: "Light", themeDark: "Dark", bgTitle: "Custom Wallpaper (Local Cache)", bgInputPlace: "Image URL https://...",
                 applyBtn: "Apply", clearBg: "Clear Wallpaper", weatherLoading: "Fetching weather...",
                 enGoogle: "Google", enBing: "Bing", enBaidu: "Baidu", searchGoogle: "Search in Google...", searchBing: "Search in Bing...", searchBaidu: "Search in Baidu...", searchGithub: "Search in GitHub...",
                 addCloud: "Add", expandMore: "Show More", collapseMore: "Collapse",
@@ -667,7 +686,7 @@
                 siteName: "Site Name", siteNamePlace: "e.g., Google, GitHub, YouTube...",
                 siteUrl: "Site URL", siteIconUrl: "Custom Icon Image URL (Optional)", siteIconSwitch: "Enable Image URL",
                 siteIconUrlPlace: "https://.../icon.png (auto-match if empty)",
-                btnCancel: "Cancel", btnSave: "Save", noCloudLinks: "No links yet. Sign in and enable Edit Mode to add tags.",
+                btnCancel: "Cancel", btnSave: "Save", noCloudLinks: "No links yet. Click Add or add tags in Settings.",
                 delConfirm: "Are you sure you want to delete this tag?",
                 weatherCloudy: "Cloudy", weatherClear: "Clear", weatherRain: "Rain", weatherSnow: "Snow", weatherThunder: "Thunder", weatherDefault: "Good Weather · Clear", validUrlMsg: "Please enter a valid URL!",
                 addSectionBtn: "Add Category", delSectionConfirm: "Are you sure you want to delete this category and all its tags?",
@@ -680,163 +699,45 @@
             }
         };
 
-        function t(key) {
-            return i18n[currentLang]?.[key] ?? i18n.zh[key] ?? key;
-        }
-
-        function syncLanguageButtonsUI() {
-            const zhBtn = document.getElementById('lang-btn-zh');
-            const enBtn = document.getElementById('lang-btn-en');
-            if (zhBtn) {
-                const isZh = currentLang === 'zh';
-                zhBtn.classList.toggle('bg-indigo-600', isZh);
-                zhBtn.classList.toggle('text-white', isZh);
-                zhBtn.classList.toggle('font-semibold', isZh);
-                zhBtn.classList.toggle('bg-slate-800', !isZh);
-                zhBtn.classList.toggle('text-slate-200', !isZh);
-            }
-            if (enBtn) {
-                const isEn = currentLang === 'en';
-                enBtn.classList.toggle('bg-indigo-600', isEn);
-                enBtn.classList.toggle('text-white', isEn);
-                enBtn.classList.toggle('font-semibold', isEn);
-                enBtn.classList.toggle('bg-slate-800', !isEn);
-                enBtn.classList.toggle('text-slate-200', !isEn);
-            }
-        }
-
-        function syncThemeButtonsUI() {
-            const isLight = document.body.classList.contains('theme-light');
-            const lightBtn = document.getElementById('theme-btn-light');
-            const darkBtn = document.getElementById('theme-btn-dark');
-            if (lightBtn) {
-                lightBtn.classList.toggle('bg-indigo-600', isLight);
-                lightBtn.classList.toggle('text-white', isLight);
-                lightBtn.classList.toggle('font-semibold', isLight);
-            }
-            if (darkBtn) {
-                darkBtn.classList.toggle('bg-indigo-600', !isLight);
-                darkBtn.classList.toggle('text-white', !isLight);
-                darkBtn.classList.toggle('font-semibold', !isLight);
-            }
-        }
+        function t(key) { return i18n[currentLang]?.[key] ?? i18n.zh[key] ?? key; }
 
         function applyStaticTexts() {
-            const titleEl = document.getElementById('page-title');
-            if (titleEl) titleEl.innerText = t('pageTitle');
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                el.innerHTML = t(el.getAttribute('data-i18n'));
-            });
-            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-                el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
-            });
+            document.getElementById('page-title').innerText = t('pageTitle');
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.getAttribute('data-i18n')); });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
             selectEngine(currentEngineKey);
-            syncLanguageButtonsUI();
-            syncThemeButtonsUI();
             syncWeatherLocationUI();
-        }
-
-        const debouncedCloudSync = createDebounce(async (payloadSnapshot) => {
-            if (!isAccountLoggedIn()) return;
-            try {
-                await fetch('/api/config', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payloadSnapshot)
-                });
-            } catch (e) {}
-        }, 300);
-
-        const debouncedAccountSnapshotSync = createDebounce(() => {
-            syncCurrentUserSnapshotNow();
-        }, 250);
-
-        function scheduleAccountSnapshotSync() {
-            if (!isAccountLoggedIn()) return;
-            debouncedAccountSnapshotSync();
         }
 
         function refreshAllViews() {
             updateEditSwitchUI();
             applyModuleVisibility();
-            syncWeatherLocationUI();
-            syncAppearanceUI(false);
             syncNavLayoutUI();
+            syncWeatherLocationUI();
+            syncAppearanceUI();
+            syncTokenInputUI();
             renderDynamicSections();
             renderSettingsSectionEditor();
             updateClockAndGreeting();
             renderWeather();
             renderAccountUI();
-            scheduleAccountSnapshotSync();
-        }
-
-        function isAccountLoggedIn() {
-            return Boolean(getActiveAccountId());
-        }
-
-        function focusAccountLoginBox(message = '请先登录账号后再修改设置或开启编辑模式') {
-            const panel = document.getElementById('theme-panel');
-            if (panel) panel.classList.remove('hidden');
-            switchAccountAuthTab('login');
-            setAccountFeedback(message, true);
-            const accBlock = document.getElementById('account-settings-block');
-            accBlock?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            setTimeout(() => document.getElementById('acc-username-input')?.focus(), 120);
-        }
-
-        function requireLoggedIn(actionDesc = '修改设置') {
-            if (isAccountLoggedIn()) return true;
-            focusAccountLoginBox(`请先登录账号后再${actionDesc}`);
-            return false;
-        }
-
-        function syncSettingsLockUI() {
-            const loggedIn = isAccountLoggedIn();
-            const panel = document.getElementById('theme-panel');
-            const banner = document.getElementById('settings-lock-banner');
-            if (banner) banner.classList.toggle('hidden', loggedIn);
-
-            if (panel) {
-                const accountBlock = document.getElementById('account-settings-block');
-                panel.querySelectorAll('input, select, button').forEach(el => {
-                    if (el.id === 'account-backup-file-input') return;
-                    if (banner && banner.contains(el)) return;
-                    if (accountBlock && accountBlock.contains(el)) return;
-
-                    el.disabled = !loggedIn;
-                    el.classList.toggle('opacity-45', !loggedIn);
-                    el.classList.toggle('cursor-not-allowed', !loggedIn);
-                });
-            }
-
-            if (!loggedIn && localStorage.getItem('nav_edit_mode') === 'true') {
-                localStorage.setItem('nav_edit_mode', 'false');
-                expandedDynamicSections = {};
-                dragType = null;
-                dragSecId = null;
-                dragLinkIdx = null;
-                updateEditSwitchUI();
-                renderDynamicSections();
-            }
+            syncCurrentUserSnapshot();
         }
 
         function setLanguage(lang) {
-            if (!requireLoggedIn('切换语言')) return;
             currentLang = lang === 'en' ? 'en' : 'zh';
             localStorage.setItem('nav_lang', currentLang);
             document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
             applyStaticTexts();
             refreshAllViews();
-            fetchWeather();
         }
 
         // --- 1. 首页模块显隐开关 ---
         function setModuleVisibility(key, visible) {
-            if (!requireLoggedIn('修改首页模块开关')) { applyModuleVisibility(); return; }
             moduleVisibility[key] = !!visible;
             localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
             applyModuleVisibility();
-            scheduleAccountSnapshotSync();
+            syncCurrentUserSnapshot();
         }
 
         function applyModuleVisibility() {
@@ -846,2156 +747,4 @@
             const showWeather = moduleVisibility.weather !== false;
             const showSearch = moduleVisibility.search !== false;
 
-            document.getElementById('clock')?.classList.toggle('hidden', !showClock);
-            document.getElementById('greeting')?.classList.toggle('hidden', !showTitle);
-            document.getElementById('lunar-info')?.classList.toggle('hidden', !showLunar);
-            document.getElementById('weather-info')?.classList.toggle('hidden', !showWeather);
-
-            const d1 = document.getElementById('divider-title-lunar');
-            const d2 = document.getElementById('divider-lunar-weather');
-            if (d1) d1.classList.toggle('hidden', !(showTitle && (showLunar || showWeather)));
-            if (d2) d2.classList.toggle('hidden', !(showLunar && showWeather));
-            if (d1 && d2 && showTitle && !showLunar && showWeather) {
-                d1.classList.remove('hidden');
-                d2.classList.add('hidden');
-            }
-
-            document.getElementById('hero-header-block')?.classList.toggle('hidden', !(showClock || showTitle || showLunar || showWeather));
-            document.getElementById('search-section-block')?.classList.toggle('hidden', !showSearch);
-
-            const c1 = document.getElementById('toggle-module-clock');
-            const c2 = document.getElementById('toggle-module-title');
-            const c3 = document.getElementById('toggle-module-lunar');
-            const c4 = document.getElementById('toggle-module-weather');
-            const c5 = document.getElementById('toggle-module-search');
-            if (c1) c1.checked = showClock;
-            if (c2) c2.checked = showTitle;
-            if (c3) c3.checked = showLunar;
-            if (c4) c4.checked = showWeather;
-            if (c5) c5.checked = showSearch;
-        }
-
-        function saveWeatherLocationConfig() {
-            if (!isAccountLoggedIn()) return;
-            localStorage.setItem('nav_weather_location', JSON.stringify(weatherLocationConfig));
-            scheduleAccountSnapshotSync();
-        }
-
-        function syncWeatherLocationUI(statusOverride = '') {
-            const cb = document.getElementById('toggle-weather-custom-location');
-            const panel = document.getElementById('weather-custom-loc-panel');
-            const input = document.getElementById('weather-city-input');
-            const statusEl = document.getElementById('weather-loc-status');
-
-            const enabled = !!weatherLocationConfig.customEnabled;
-            if (cb) cb.checked = enabled;
-            if (panel) panel.classList.toggle('hidden', !enabled);
-            if (input && document.activeElement !== input) {
-                input.value = weatherLocationConfig.city || '';
-            }
-            if (statusEl) {
-                if (statusOverride) {
-                    statusEl.innerText = statusOverride;
-                } else if (enabled && weatherLocationConfig.city) {
-                    statusEl.innerText = `${t('weatherCustomStatus')}${weatherLocationConfig.city}`;
-                } else {
-                    statusEl.innerText = t('weatherAutoStatus');
-                }
-            }
-        }
-
-        function toggleCustomWeatherLocation(enabled) {
-            if (!requireLoggedIn('修改天气地点开关')) { syncWeatherLocationUI(); return; }
-            weatherLocationConfig.customEnabled = !!enabled;
-            saveWeatherLocationConfig();
-            syncWeatherLocationUI();
-            fetchWeather();
-        }
-
-        function applyCustomWeatherCity() {
-            if (!requireLoggedIn('修改天气地点')) return;
-            const input = document.getElementById('weather-city-input');
-            const cityVal = (input?.value || '').trim();
-            if (!cityVal) {
-                syncWeatherLocationUI(t('weatherCityRequired'));
-                return;
-            }
-            weatherLocationConfig.customEnabled = true;
-            weatherLocationConfig.city = cityVal;
-            saveWeatherLocationConfig();
-            syncWeatherLocationUI();
-            fetchWeather();
-        }
-
-        // --- 2. 编辑模式 ---
-        function updateEditSwitchUI() {
-            const isEdit = isAccountLoggedIn() && localStorage.getItem('nav_edit_mode') === 'true';
-            const track = document.getElementById('edit-switch-track');
-            const knob = document.getElementById('edit-switch-knob');
-            const label = document.getElementById('edit-switch-label');
-            const btn = document.getElementById('edit-mode-toggle');
-            const panelLabel = document.getElementById('settings-edit-mode-label');
-
-            document.body.classList.toggle('is-admin', isEdit);
-            if (!track || !knob || !label || !btn) return;
-
-            if (isEdit) {
-                track.classList.remove('bg-slate-700/80');
-                track.classList.add('bg-indigo-600');
-                knob.classList.remove('translate-x-0', 'bg-slate-300');
-                knob.classList.add('translate-x-4', 'bg-white');
-                label.innerText = t('editModeOn');
-                if (panelLabel) panelLabel.innerText = t('editModeOn');
-                btn.classList.add('text-indigo-400', 'border-indigo-500/40');
-            } else {
-                track.classList.remove('bg-indigo-600');
-                track.classList.add('bg-slate-700/80');
-                knob.classList.remove('translate-x-4', 'bg-white');
-                knob.classList.add('translate-x-0', 'bg-slate-300');
-                label.innerText = t('editModeOff');
-                if (panelLabel) panelLabel.innerText = t('editModeOff');
-                btn.classList.remove('text-indigo-400', 'border-indigo-500/40');
-            }
-        }
-
-        function toggleEditMode() {
-            if (!requireLoggedIn('开启或关闭编辑模式')) return;
-            const nextEdit = localStorage.getItem('nav_edit_mode') !== 'true';
-            localStorage.setItem('nav_edit_mode', nextEdit ? 'true' : 'false');
-            if (!nextEdit) {
-                expandedDynamicSections = {};
-                dragType = null;
-                dragSecId = null;
-                dragLinkIdx = null;
-            }
-            updateEditSwitchUI();
-            renderDynamicSections();
-        }
-
-        // --- 3. 拖拽排序 ---
-        function handleDragStart(e, type, secId, linkIdx = null) {
-            e.stopPropagation();
-            if (!isAccountLoggedIn() || localStorage.getItem('nav_edit_mode') !== 'true') {
-                e.preventDefault();
-                return;
-            }
-            dragType = type;
-            dragSecId = secId;
-            dragLinkIdx = linkIdx;
-            if (e.dataTransfer) {
-                e.dataTransfer.effectAllowed = 'move';
-                try { e.dataTransfer.setData('text/plain', `${type}:${secId}`); } catch (err) {}
-            }
-            const target = e.currentTarget;
-            setTimeout(() => target && target.classList.add('dragging'), 0);
-        }
-
-        function handleDragEnd(e) {
-            e.stopPropagation();
-            e.currentTarget?.classList.remove('dragging');
-            dragType = null;
-            dragSecId = null;
-            dragLinkIdx = null;
-        }
-
-        function handleDragOver(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-            return false;
-        }
-
-        function handleDrop(e, type, targetSecId, targetLinkIdx = null) {
-            e.stopPropagation();
-            e.preventDefault();
-            if (!requireLoggedIn('拖拽排序分类或标签')) return;
-            if (localStorage.getItem('nav_edit_mode') !== 'true') return;
-
-            const secs = (cloudConfig.dynamicSections || []).slice();
-            if (dragType === 'section' && type === 'section') {
-                if (!dragSecId || dragSecId === targetSecId) return;
-                const fromIdx = secs.findIndex(s => s.id === dragSecId);
-                const toIdx = secs.findIndex(s => s.id === targetSecId);
-                if (fromIdx > -1 && toIdx > -1) {
-                    const [moved] = secs.splice(fromIdx, 1);
-                    secs.splice(toIdx, 0, moved);
-                }
-            } else if (dragType === 'link' && type === 'link') {
-                if (dragSecId === targetSecId && dragLinkIdx === targetLinkIdx) return;
-                const fromSec = secs.find(s => s.id === dragSecId);
-                const toSec = secs.find(s => s.id === targetSecId);
-                if (fromSec && toSec && Array.isArray(fromSec.links) && Array.isArray(toSec.links)) {
-                    const [movedLink] = fromSec.links.splice(dragLinkIdx, 1);
-                    if (movedLink) {
-                        const insertIdx = typeof targetLinkIdx === 'number' ? targetLinkIdx : toSec.links.length;
-                        toSec.links.splice(insertIdx, 0, movedLink);
-                    }
-                }
-            } else if (dragType === 'link' && type === 'section') {
-                const fromSec = secs.find(s => s.id === dragSecId);
-                const toSec = secs.find(s => s.id === targetSecId);
-                if (fromSec && toSec && fromSec !== toSec && Array.isArray(fromSec.links)) {
-                    const [movedLink] = fromSec.links.splice(dragLinkIdx, 1);
-                    if (movedLink) {
-                        toSec.links = toSec.links || [];
-                        toSec.links.push(movedLink);
-                    }
-                }
-            }
-            saveDynamicSections(secs);
-        }
-
-        // --- 4. 外观、布局与壁纸 ---
-        const WALLPAPER_SOURCES = [
-            { id: 'bing-glacier', source: 'microsoft', badge: 'MS', labelKey: 'wpBing1', thumbGrad: 'linear-gradient(135deg, #0284c7, #1e3a8a, #0f172a)', url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'bing-dune', source: 'microsoft', badge: 'MS', labelKey: 'wpBing2', thumbGrad: 'linear-gradient(135deg, #d97706, #92400e, #1e1b4b)', url: 'https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'google-prism', source: 'google', badge: 'G', labelKey: 'wpGoogle1', thumbGrad: 'linear-gradient(135deg, #4f46e5, #9333ea, #0f172a)', url: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'google-valley', source: 'google', badge: 'G', labelKey: 'wpGoogle2', thumbGrad: 'linear-gradient(135deg, #059669, #0f766e, #111827)', url: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'hd-abstract', source: 'hd', badge: '4K', labelKey: 'wpHd1', thumbGrad: 'linear-gradient(135deg, #312e81, #701a75, #0f172a)', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'hd-aurora', source: 'hd', badge: '4K', labelKey: 'wpHd2', thumbGrad: 'linear-gradient(135deg, #065f46, #0284c7, #1e1b4b)', url: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'hd-sunset', source: 'hd', badge: '4K', labelKey: 'wpHd3', thumbGrad: 'linear-gradient(135deg, #9a3412, #be185d, #1e1b4b)', url: 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=2560&q=90' },
-            { id: 'hd-alpine', source: 'hd', badge: '4K', labelKey: 'wpHd4', thumbGrad: 'linear-gradient(135deg, #334155, #1e293b, #020617)', url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2560&q=90' }
-        ];
-        let currentWallpaperSource = 'all';
-
-        function setWallpaperSource(srcKey) {
-            if (!requireLoggedIn('切换壁纸图源')) return;
-            currentWallpaperSource = srcKey;
-            document.querySelectorAll('.wp-src-tab').forEach(btn => {
-                const active = btn.getAttribute('data-source') === srcKey;
-                btn.classList.toggle('bg-indigo-600', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('text-slate-300', !active);
-                btn.classList.toggle('hover:bg-slate-700/70', !active);
-            });
-            renderWallpaperPresets();
-        }
-
-        function renderWallpaperPresets() {
-            const container = document.getElementById('wallpaper-presets');
-            if (!container) return;
-            const currentBg = (document.getElementById('custom-bg-input')?.value || localStorage.getItem('nav_custom_wallpaper') || '').trim();
-            const list = currentWallpaperSource === 'all'
-                ? WALLPAPER_SOURCES
-                : WALLPAPER_SOURCES.filter(item => item.source === currentWallpaperSource);
-
-            container.innerHTML = list.map(item => {
-                const isSelected = currentBg === item.url;
-                return `
-                    <button type="button" onclick="selectPresetBg('${escapeHtml(item.id)}')" class="p-2 rounded-xl ${isSelected ? 'bg-indigo-950/80 border-indigo-500' : 'bg-slate-800/90 hover:bg-slate-800 border-slate-700/70'} border text-left flex items-center gap-2 cursor-pointer transition-all">
-                        <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-[9px] font-bold text-white/90 shadow-inner" style="background: ${item.thumbGrad};">${escapeHtml(item.badge)}</span>
-                        <span class="text-[11px] text-slate-200 truncate">${escapeHtml(t(item.labelKey))}</span>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function saveAppearanceSettings() {
-            if (!isAccountLoggedIn()) return;
-            localStorage.setItem('nav_appearance_settings', JSON.stringify(appearanceSettings));
-            scheduleAccountSnapshotSync();
-        }
-
-        function applyGridColumnsClass() {
-            const grid = document.getElementById('main-nav-grid');
-            if (!grid) return;
-            const cols = Math.max(2, Math.min(6, Number(appearanceSettings.gridCols) || 4));
-            grid.classList.remove('lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'xl:grid-cols-3', 'xl:grid-cols-4', 'xl:grid-cols-5', 'xl:grid-cols-6');
-
-            if (window.innerWidth >= 1280) {
-                grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-            } else if (window.innerWidth >= 1024) {
-                const lgCols = Math.min(cols, 3);
-                grid.style.gridTemplateColumns = `repeat(${lgCols}, minmax(0, 1fr))`;
-            } else {
-                grid.style.gridTemplateColumns = '';
-            }
-
-            document.querySelectorAll('.cols-opt').forEach(btn => {
-                const isActive = Number(btn.getAttribute('data-cols')) === cols;
-                btn.classList.toggle('bg-indigo-600', isActive);
-                btn.classList.toggle('text-white', isActive);
-                btn.classList.toggle('font-semibold', isActive);
-                btn.classList.toggle('bg-slate-800', !isActive);
-                btn.classList.toggle('text-slate-300', !isActive);
-            });
-
-            const valEl = document.getElementById('grid-cols-val');
-            if (valEl) valEl.innerText = `${cols} ${t('colsUnit')}`;
-        }
-
-        window.addEventListener('resize', applyGridColumnsClass);
-
-        function setGridCols(cols) {
-            if (!requireLoggedIn('调整大屏分类列数')) return;
-            appearanceSettings.gridCols = Math.max(2, Math.min(6, Number(cols) || 4));
-            saveAppearanceSettings();
-            applyGridColumnsClass();
-        }
-
-        const debouncedSectionRender = createDebounce(() => {
-            renderDynamicSections();
-        }, 120);
-
-        function setCardMaxRows(rows, shouldRender = true) {
-            if (shouldRender && !requireLoggedIn('调整卡片折叠行数')) { syncAppearanceUI(false); return; }
-            appearanceSettings.cardMaxRows = Math.max(1, Math.min(8, Number(rows) || 3));
-            saveAppearanceSettings();
-            const slider = document.getElementById('card-rows-slider');
-            if (slider) slider.value = appearanceSettings.cardMaxRows;
-            const valEl = document.getElementById('card-rows-val');
-            if (valEl) valEl.innerText = `${appearanceSettings.cardMaxRows} ${t('rowsUnit')}`;
-            if (shouldRender) debouncedSectionRender();
-        }
-
-        function setCardOpacity(pct, skipAuth = false) {
-            if (!skipAuth && !requireLoggedIn('调整卡片透明度')) { const s = document.getElementById('opacity-slider'); if (s) s.value = appearanceSettings.cardOpacity; return; }
-            const parsed = Number(pct);
-            const val = Number.isNaN(parsed) ? 45 : Math.max(0, Math.min(95, parsed));
-            appearanceSettings.cardOpacity = val;
-            saveAppearanceSettings();
-            document.documentElement.style.setProperty('--card-opacity', (val / 100).toFixed(2));
-            const slider = document.getElementById('opacity-slider');
-            if (slider) slider.value = val;
-            const valEl = document.getElementById('opacity-val');
-            if (valEl) valEl.innerText = `${val.toFixed(1)}%`;
-        }
-
-        function selectPresetBg(presetId) {
-            if (!requireLoggedIn('更换预设壁纸')) return;
-            const found = WALLPAPER_SOURCES.find(w => w.id === presetId);
-            if (!found) return;
-            const safeUrl = sanitizeHttpUrl(found.url, '');
-            if (!safeUrl || safeUrl === '#') return;
-            const input = document.getElementById('custom-bg-input');
-            if (input) input.value = safeUrl;
-            applyWallpaperStyles(safeUrl);
-            localStorage.setItem('nav_custom_wallpaper', safeUrl);
-            document.body.classList.remove('bg-cleared');
-            document.getElementById('clear-bg-btn')?.classList.remove('hidden');
-            renderWallpaperPresets();
-            updateCloudConfig('wallpaper', safeUrl);
-            scheduleAccountSnapshotSync();
-        }
-
-        function syncAppearanceUI(shouldRenderSections = false) {
-            applyGridColumnsClass();
-            setCardMaxRows(appearanceSettings.cardMaxRows, shouldRenderSections);
-            setCardOpacity(appearanceSettings.cardOpacity, true);
-            renderWallpaperPresets();
-        }
-
-        function resetAppearanceSettings() {
-            if (!requireLoggedIn('恢复默认设置')) return;
-            appearanceSettings = Object.assign({}, DEFAULT_APPEARANCE);
-            moduleVisibility = Object.assign({}, DEFAULT_MODULES);
-            weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION);
-            navLayoutMode = 'cards';
-            activeCategoryTab = 'all';
-            tabIconSize = 'lg';
-            tabIconShape = 'rounded';
-
-            localStorage.setItem('nav_layout_mode', 'cards');
-            localStorage.setItem('nav_active_category_tab', 'all');
-            localStorage.setItem('nav_tab_icon_size', 'lg');
-            localStorage.setItem('nav_tab_icon_shape', 'rounded');
-            localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
-            saveWeatherLocationConfig();
-            saveAppearanceSettings();
-            setBaseTheme('theme-dark');
-            clearCustomBg();
-            applyModuleVisibility();
-            syncWeatherLocationUI();
-            syncNavLayoutUI();
-            syncAppearanceUI(true);
-            fetchWeather();
-        }
-
-        // --- 5. 云端配置与分类/标签管理 ---
-        function buildCloudPayload() {
-            const nowTs = Date.now();
-            cloudConfig.updatedAt = Math.max(Number(cloudConfig.updatedAt) || 0, nowTs);
-            return {
-                wallpaper: typeof cloudConfig.wallpaper === 'string' ? cloudConfig.wallpaper : '',
-                dynamicSections: Array.isArray(cloudConfig.dynamicSections) ? cloudConfig.dynamicSections : [],
-                updatedAt: cloudConfig.updatedAt
-            };
-        }
-
-        async function initCloudData() {
-            const savedTheme = localStorage.getItem('nav_theme_mode') || 'theme-dark';
-            document.body.classList.remove('theme-light', 'theme-dark');
-            document.body.classList.add(savedTheme);
-            syncThemeButtonsUI();
-
-            const globalDefaultBg = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop";
-            let savedBg = localStorage.getItem('nav_custom_wallpaper');
-            cloudConfig.dynamicSections = safeJsonParse(localStorage.getItem('nav_dynamic_sections'), []);
-            if (!Array.isArray(cloudConfig.dynamicSections)) cloudConfig.dynamicSections = [];
-
-            let remoteConfig = null;
-            try {
-                const res = await fetch('/api/config');
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data && typeof data === 'object') {
-                        remoteConfig = data;
-                    }
-                }
-            } catch (e) {}
-
-            if (remoteConfig) {
-                const localTs = Number(safeJsonParse(localStorage.getItem('nav_cloud_ts'), 0)) || 0;
-                const remoteTs = Number(remoteConfig.updatedAt) || 0;
-                const hasLocalSections = cloudConfig.dynamicSections.length > 0;
-                const remoteHasSections = Array.isArray(remoteConfig.dynamicSections) && remoteConfig.dynamicSections.length > 0;
-
-                if (remoteTs >= localTs || (!hasLocalSections && remoteHasSections)) {
-                    if (remoteConfig.wallpaper !== undefined) {
-                        if (remoteConfig.wallpaper === "") {
-                            savedBg = null;
-                            localStorage.removeItem('nav_custom_wallpaper');
-                            document.body.classList.add('bg-cleared');
-                            cloudConfig.wallpaper = "";
-                        } else {
-                            const validBg = sanitizeHttpUrl(remoteConfig.wallpaper, '');
-                            if (validBg && validBg !== '#') {
-                                savedBg = validBg;
-                                localStorage.setItem('nav_custom_wallpaper', validBg);
-                                document.body.classList.remove('bg-cleared');
-                                cloudConfig.wallpaper = validBg;
-                            }
-                        }
-                    }
-                    if (Array.isArray(remoteConfig.dynamicSections) && (remoteHasSections || !hasLocalSections)) {
-                        cloudConfig.dynamicSections = remoteConfig.dynamicSections;
-                        localStorage.setItem('nav_dynamic_sections', JSON.stringify(cloudConfig.dynamicSections));
-                    }
-                    if (remoteTs > 0) {
-                        cloudConfig.updatedAt = remoteTs;
-                        localStorage.setItem('nav_cloud_ts', String(remoteTs));
-                    }
-                }
-            }
-
-            if (!Array.isArray(cloudConfig.dynamicSections) || cloudConfig.dynamicSections.length === 0) {
-                try {
-                    const linksRes = await fetch('/api/links');
-                    if (linksRes.ok) {
-                        const oldLinks = await linksRes.json();
-                        if (Array.isArray(oldLinks) && oldLinks.length > 0) {
-                            cloudConfig.dynamicSections = [{
-                                id: Date.now().toString(),
-                                title: currentLang === 'zh' ? '常用网址' : 'Bookmarks',
-                                links: oldLinks
-                            }];
-                            try {
-                                localStorage.setItem('nav_dynamic_sections', JSON.stringify(cloudConfig.dynamicSections));
-                            } catch (e) {}
-                        }
-                    }
-                } catch (e) {}
-            }
-
-            if (!savedBg && !document.body.classList.contains('bg-cleared')) savedBg = globalDefaultBg;
-            if (savedBg) {
-                const safeBg = sanitizeHttpUrl(savedBg, '');
-                if (safeBg && safeBg !== '#') {
-                    applyWallpaperStyles(safeBg);
-                    cloudConfig.wallpaper = safeBg;
-                    const bgInput = document.getElementById('custom-bg-input');
-                    if (bgInput) bgInput.value = safeBg;
-                    document.getElementById('clear-bg-btn')?.classList.remove('hidden');
-                }
-            }
-
-            applyModuleVisibility();
-            syncWeatherLocationUI();
-            syncNavLayoutUI();
-            syncAppearanceUI(false);
-            renderDynamicSections();
-            renderSettingsSectionEditor();
-            renderAccountUI();
-        }
-
-        function updateCloudConfig(key, value) {
-            if (!isAccountLoggedIn()) return;
-            cloudConfig[key] = value;
-            const payload = buildCloudPayload();
-            try {
-                localStorage.setItem('nav_cloud_ts', String(payload.updatedAt));
-            } catch (e) {}
-            debouncedCloudSync(payload);
-        }
-
-        function toggleThemeMenu(e) {
-            e.stopPropagation();
-            const panel = document.getElementById('theme-panel');
-            document.getElementById('engine-menu')?.classList.add('hidden');
-            panel.classList.toggle('hidden');
-            if (!panel.classList.contains('hidden')) {
-                syncLanguageButtonsUI();
-                syncThemeButtonsUI();
-                syncWeatherLocationUI();
-                renderSettingsSectionEditor();
-                renderAccountUI();
-            }
-        }
-
-        function setBaseTheme(themeName) {
-            if (!requireLoggedIn('切换色彩模式')) return;
-            const safeTheme = themeName === 'theme-light' ? 'theme-light' : 'theme-dark';
-            document.body.classList.remove('theme-light', 'theme-dark');
-            document.body.classList.add(safeTheme);
-            localStorage.setItem('nav_theme_mode', safeTheme);
-            syncThemeButtonsUI();
-            scheduleAccountSnapshotSync();
-        }
-
-        function applyWallpaperStyles(url) {
-            const safeUrl = sanitizeHttpUrl(url, '');
-            if (!safeUrl || safeUrl === '#') return;
-            document.body.style.backgroundImage = `url("${safeUrl.replace(/"/g, '%22')}")`;
-            document.body.style.backgroundPosition = 'center center';
-            document.body.style.backgroundSize = 'cover';
-            document.body.style.backgroundRepeat = 'no-repeat';
-            document.body.style.backgroundAttachment = 'fixed';
-            document.body.classList.add('has-custom-bg');
-        }
-
-        function applyCustomBg() {
-            if (!requireLoggedIn('应用自定义壁纸')) return;
-            const rawInput = document.getElementById('custom-bg-input')?.value.trim() || '';
-            const safeUrl = sanitizeHttpUrl(rawInput, '');
-            if (!rawInput || !safeUrl || safeUrl === '#') return alert(t('validUrlMsg'));
-            document.getElementById('custom-bg-input').value = safeUrl;
-            applyWallpaperStyles(safeUrl);
-            localStorage.setItem('nav_custom_wallpaper', safeUrl);
-            document.body.classList.remove('bg-cleared');
-            document.getElementById('clear-bg-btn')?.classList.remove('hidden');
-            renderWallpaperPresets();
-            updateCloudConfig('wallpaper', safeUrl);
-            scheduleAccountSnapshotSync();
-        }
-
-        function clearCustomBg() {
-            if (!requireLoggedIn('清除壁纸')) return;
-            document.body.style.backgroundImage = '';
-            document.body.classList.remove('has-custom-bg');
-            localStorage.removeItem('nav_custom_wallpaper');
-            document.body.classList.add('bg-cleared');
-            const bgInput = document.getElementById('custom-bg-input');
-            if (bgInput) bgInput.value = '';
-            document.getElementById('clear-bg-btn')?.classList.add('hidden');
-            renderWallpaperPresets();
-            updateCloudConfig('wallpaper', "");
-            scheduleAccountSnapshotSync();
-        }
-
-        function saveDynamicSections(sections, shouldSyncAccount = true) {
-            if (!requireLoggedIn('保存分类与标签变更')) return;
-            const safeSecs = Array.isArray(sections) ? sections : [];
-            cloudConfig.dynamicSections = safeSecs;
-            try {
-                localStorage.setItem('nav_dynamic_sections', JSON.stringify(safeSecs));
-            } catch (e) {}
-            updateCloudConfig('dynamicSections', safeSecs);
-            renderDynamicSections();
-            renderSettingsSectionEditor();
-            if (shouldSyncAccount) scheduleAccountSnapshotSync();
-        }
-
-        function getSelectedSettingsSectionId() {
-            const secs = cloudConfig.dynamicSections || [];
-            if (selectedSettingsSecId && secs.some(s => s.id === selectedSettingsSecId)) {
-                return selectedSettingsSecId;
-            }
-            return secs[0] ? secs[0].id : null;
-        }
-
-        function onSettingsSectionSelect(secId) {
-            selectedSettingsSecId = secId || null;
-            renderSettingsSectionEditor();
-        }
-
-        function renderSettingsSectionEditor() {
-            const select = document.getElementById('settings-section-select');
-            const tagsBox = document.getElementById('settings-section-tags-list');
-            if (!select || !tagsBox) return;
-
-            const secs = cloudConfig.dynamicSections || [];
-            if (secs.length === 0) {
-                select.innerHTML = `<option value="">暂无分类（请先添加分类区域）</option>`;
-                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">暂无分类，登录后点击上方「添加分类区域」开始创建</div>`;
-                return;
-            }
-
-            const activeId = getSelectedSettingsSectionId();
-            selectedSettingsSecId = activeId;
-            select.innerHTML = secs.map(s => {
-                const iconPrefix = s.icon ? `${escapeHtml(s.icon)} ` : '';
-                const count = Array.isArray(s.links) ? s.links.length : 0;
-                return `<option value="${escapeHtml(s.id)}" ${s.id === activeId ? 'selected' : ''}>${iconPrefix}${escapeHtml(s.title)} (${count})</option>`;
-            }).join('');
-
-            const activeSec = secs.find(s => s.id === activeId);
-            const links = activeSec ? (activeSec.links || []) : [];
-            if (links.length === 0) {
-                tagsBox.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">该分类下暂无标签，点击「添加标签」新增</div>`;
-                return;
-            }
-
-            tagsBox.innerHTML = links.map((lnk, idx) => `
-                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700/60 text-xs">
-                    <div class="min-w-0 flex-1">
-                        <div class="font-medium text-slate-200 truncate">${escapeHtml(lnk.name)}</div>
-                        <div class="text-[10px] text-slate-400 truncate">${escapeHtml(lnk.url)}</div>
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="openModal('edit-link', '${escapeHtml(activeSec.id)}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-sky-600/30 text-sky-300 text-[10px] cursor-pointer" title="编辑标签"><i class="fas fa-pen"></i></button>
-                        <button type="button" onclick="deleteLinkByIndex('${escapeHtml(activeSec.id)}', ${idx})" class="px-2 py-1 rounded bg-slate-800 hover:bg-red-600/30 text-red-300 text-[10px] cursor-pointer" title="删除标签"><i class="fas fa-trash"></i></button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function deleteSectionById(secId) {
-            if (!requireLoggedIn('删除分类')) return;
-            if (!secId) return alert(currentLang === 'zh' ? '请先选择一个分类！' : 'Please select a category first!');
-            if (!confirm(t('delSectionConfirm'))) return;
-            const secs = (cloudConfig.dynamicSections || []).filter(s => s.id !== secId);
-            if (selectedSettingsSecId === secId) selectedSettingsSecId = secs[0] ? secs[0].id : null;
-            saveDynamicSections(secs);
-        }
-
-        function deleteLinkByIndex(secId, idx) {
-            if (!requireLoggedIn('删除标签')) return;
-            if (!confirm(t('delConfirm'))) return;
-            const secs = (cloudConfig.dynamicSections || []).slice();
-            const sec = secs.find(s => s.id === secId);
-            if (sec && Array.isArray(sec.links) && idx >= 0 && idx < sec.links.length) {
-                sec.links.splice(idx, 1);
-                saveDynamicSections(secs);
-            }
-        }
-
-        function toggleDynamicSectionExpand(secId) {
-            expandedDynamicSections[secId] = !expandedDynamicSections[secId];
-            renderDynamicSections();
-        }
-
-        function handleLinkIconFallback(imgEl, fallbackType, fallbackPayload) {
-            const parent = imgEl?.parentElement;
-            if (!parent) return;
-            imgEl.remove();
-            if (parent.querySelector('.icon-fallback-badge')) return;
-            const badge = document.createElement('span');
-            badge.className = 'icon-fallback-badge inline-flex items-center justify-center rounded-full bg-indigo-500/20 text-indigo-400 font-bold shrink-0 w-5 h-5 text-[10px]';
-            if (fallbackType === 'fa') {
-                const safeCls = sanitizeSafeIconClass(fallbackPayload);
-                badge.innerHTML = safeCls ? `<i class="${safeCls}"></i>` : '<i class="fas fa-globe"></i>';
-            } else {
-                badge.textContent = String(fallbackPayload || '?').charAt(0).toUpperCase();
-            }
-            parent.prepend(badge);
-        }
-
-        function renderDynamicSections() {
-            document.querySelectorAll('.dynamic-section-card').forEach(el => el.remove());
-            const grid = document.getElementById('main-nav-grid');
-            const addBtnCard = document.getElementById('add-section-card');
-            const secs = cloudConfig.dynamicSections || [];
-            const isEditMode = isAccountLoggedIn() && localStorage.getItem('nav_edit_mode') === 'true';
-
-            secs.forEach((sec) => {
-                const safeSecId = escapeHtml(sec.id);
-                const safeSecTitle = escapeHtml(sec.title || '未命名分类');
-                const isExpanded = !!expandedDynamicSections[sec.id];
-                const links = Array.isArray(sec.links) ? sec.links : [];
-                const linkCount = links.length;
-                const isCompact = linkCount > 6;
-                const innerColsCount = isCompact ? 3 : 2;
-                const maxVisibleCount = Math.max(1, (Number(appearanceSettings.cardMaxRows) || 3) * innerColsCount);
-                const gridCols = isCompact ? 'grid-cols-3 gap-2' : 'grid-cols-2 gap-3';
-                let visibleLinks = links;
-                let showExpandBtn = false;
-
-                if (linkCount > maxVisibleCount) {
-                    showExpandBtn = true;
-                    if (!isExpanded) visibleLinks = links.slice(0, maxVisibleCount);
-                }
-
-                const card = document.createElement('div');
-                card.className = "dynamic-section-card glass-card rounded-2xl p-5 shadow-xl hover:border-indigo-500/30 transition-all duration-300 relative";
-                card.id = `section-${safeSecId}`;
-                card.draggable = isEditMode;
-                card.ondragstart = (e) => handleDragStart(e, 'section', sec.id);
-                card.ondragend = handleDragEnd;
-                card.ondragover = handleDragOver;
-                card.ondrop = (e) => handleDrop(e, 'section', sec.id);
-
-                let linksHtml = '';
-                if (linkCount === 0) {
-                    linksHtml = `<div class="col-span-full text-center text-xs text-slate-400/60 py-6">${escapeHtml(t('noCloudLinks'))}</div>`;
-                } else {
-                    const pClass = isCompact ? 'p-2' : 'p-3';
-                    const spaceXClass = isCompact ? 'space-x-1.5' : 'space-x-2.5';
-                    const iconSizeClass = isCompact ? 'w-4 h-4 text-[9px]' : 'w-5 h-5 text-[10px]';
-                    const imgSizeClass = isCompact ? 'w-4 h-4' : 'w-5 h-5';
-                    const textSizeClass = isCompact ? 'text-[11px]' : 'text-sm';
-                    const prClass = isCompact ? 'pr-8' : 'pr-11';
-                    const dragMrClass = isCompact ? 'mr-1.5' : 'mr-2.5';
-                    const btnGroupClass = isCompact ? 'right-1 text-[10px]' : 'right-2 text-xs';
-
-                    visibleLinks.forEach((link, idx) => {
-                        const rawName = link.name || '未命名';
-                        const displayName = escapeHtml(rawName);
-                        const safeHref = escapeHtml(sanitizeHttpUrl(link.url, '#'));
-                        const matchedPreset = findMatchedPreset(rawName) || findMatchedPreset(link.url);
-                        const fallbackType = matchedPreset ? 'fa' : 'char';
-                        const fallbackPayload = matchedPreset ? `${matchedPreset.iconClass} ${matchedPreset.color}` : rawName;
-
-                        let displayIcon = matchedPreset
-                            ? `<div class="${iconSizeClass} rounded-full bg-indigo-500/20 ${escapeHtml(matchedPreset.color)} flex items-center justify-center shrink-0"><i class="${escapeHtml(matchedPreset.iconClass)}"></i></div>`
-                            : `<div class="${iconSizeClass} rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold shrink-0">${escapeHtml(rawName.charAt(0).toUpperCase())}</div>`;
-
-                        const customIconUrl = sanitizeHttpUrl(link.icon, '');
-                        let autoFaviconUrl = '';
-                        try {
-                            const host = new URL(sanitizeHttpUrl(link.url, '')).hostname;
-                            if (host) autoFaviconUrl = `https://unavatar.io/duckduckgo/${host}`;
-                        } catch (e) {}
-
-                        const finalImgSrc = (customIconUrl && customIconUrl !== '#') ? customIconUrl : autoFaviconUrl;
-                        if (finalImgSrc) {
-                            displayIcon = `<img src="${escapeHtml(finalImgSrc)}" draggable="false" onerror="handleLinkIconFallback(this, '${escapeHtml(fallbackType)}', '${escapeHtml(fallbackPayload)}')" class="${imgSizeClass} rounded object-contain shrink-0" alt="icon" />`;
-                        }
-
-                        linksHtml += `
-                        <div class="group relative flex items-center justify-between ${pClass} bg-slate-500/5 border border-slate-500/10 rounded-xl hover:bg-indigo-600/10 transition-all"
-                             draggable="${isEditMode}"
-                             ondragstart="handleDragStart(event, 'link', '${safeSecId}', ${idx})"
-                             ondragend="handleDragEnd(event)"
-                             ondragover="handleDragOver(event)"
-                             ondrop="handleDrop(event, 'link', '${safeSecId}', ${idx})">
-                            <div class="flex items-center w-full overflow-hidden">
-                                <i class="fas fa-grip-vertical text-slate-500 opacity-0 group-hover:opacity-50 transition-opacity ${dragMrClass} cursor-move admin-only text-[10px] shrink-0"></i>
-                                <a href="${safeHref}" draggable="false" target="_blank" rel="noopener noreferrer" class="flex items-center ${spaceXClass} truncate w-full ${prClass}">
-                                    ${displayIcon} <span class="${textSizeClass} font-medium truncate">${displayName}</span>
-                                </a>
-                            </div>
-                            <div class="admin-only absolute ${btnGroupClass} flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                                <button type="button" onclick="openModal('edit-link', '${safeSecId}', ${idx})" class="text-slate-400 hover:text-sky-400 bg-slate-500/20 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-pen"></i></button>
-                                <button type="button" onclick="deleteLinkByIndex('${safeSecId}', ${idx})" class="text-slate-400 hover:text-red-400 bg-slate-500/20 px-1.5 py-0.5 rounded cursor-pointer"><i class="fas fa-trash-alt"></i></button>
-                            </div>
-                        </div>`;
-                    });
-                }
-
-                let expandHtml = '';
-                if (showExpandBtn) {
-                    const btnText = isExpanded
-                        ? `<span>${escapeHtml(t('collapseMore'))}</span> <i class="fas fa-chevron-up text-[10px]"></i>`
-                        : `<span>${escapeHtml(t('expandMore'))}</span> (${Math.max(0, linkCount - maxVisibleCount)}) <i class="fas fa-chevron-down text-[10px]"></i>`;
-                    expandHtml = `
-                        <div class="mt-4 pt-2 border-t border-slate-500/10 text-center">
-                            <button type="button" onclick="toggleDynamicSectionExpand('${safeSecId}')" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer inline-flex items-center gap-1">
-                                ${btnText}
-                            </button>
-                        </div>
-                    `;
-                }
-
-                let secIconHtml = `<i class="fas fa-layer-group mr-2.5"></i>`;
-                if (sec.icon) {
-                    const safeFa = sanitizeSafeIconClass(sec.icon);
-                    if (/^fa[srbld]?\s+fa-/i.test(safeFa)) {
-                        secIconHtml = `<i class="${safeFa} mr-2.5"></i>`;
-                    } else {
-                        secIconHtml = `<span class="mr-2.5 text-lg leading-none">${escapeHtml(sec.icon)}</span>`;
-                    }
-                }
-
-                card.innerHTML = `
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold text-indigo-400 flex items-center cursor-move" title="长按拖拽排序" style="cursor: grab;">
-                            <i class="fas fa-grip-vertical mr-2 text-slate-500 opacity-60 admin-only text-sm"></i>
-                            ${secIconHtml} <span>${safeSecTitle}</span>
-                        </h3>
-                        <div class="flex gap-1.5 shrink-0 ml-2">
-                            <button type="button" onclick="openModal('add-link', '${safeSecId}')" class="admin-only text-[10px] px-2 py-1 bg-indigo-600/20 text-indigo-400 border border-indigo-500/20 rounded-md hover:bg-indigo-600/40 transition-colors cursor-pointer z-[50]">${escapeHtml(t('addCloud'))}</button>
-                            <button type="button" onclick="openModal('edit-section', '${safeSecId}')" title="编辑分类" class="admin-only text-[10px] px-2 py-1 bg-sky-600/20 text-sky-400 border border-sky-500/20 rounded-md hover:bg-sky-600/40 transition-colors cursor-pointer z-[50]"><i class="fas fa-pen"></i></button>
-                            <button type="button" onclick="deleteSectionById('${safeSecId}')" title="删除分类" class="admin-only text-[10px] px-2 py-1 bg-red-600/20 text-red-400 border border-red-500/20 rounded-md hover:bg-red-600/40 transition-colors cursor-pointer z-[50]"><i class="fas fa-trash"></i></button>
-                        </div>
-                    </div>
-                    <div class="grid ${gridCols}" style="min-height: 40px;" ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'section', '${safeSecId}')">
-                        ${linksHtml}
-                    </div>
-                    ${expandHtml}
-                `;
-                grid.insertBefore(card, addBtnCard);
-            });
-            renderTabbedCategoryView();
-            updateEditSwitchUI();
-        }
-
-        // --- 5.5 分类展示模式切换 ---
-        const TAB_ICON_SIZE_MAP = {
-            sm: { px: 36, textCls: 'text-[11px]', fontIconCls: 'text-base', gapCls: 'gap-x-5 gap-y-4', itemWidthCls: 'w-[68px]', pillPadCls: 'pl-1.5 pr-3 gap-2', pillIconPad: 'p-1' },
-            md: { px: 44, textCls: 'text-xs', fontIconCls: 'text-lg', gapCls: 'gap-x-6 gap-y-5', itemWidthCls: 'w-[78px]', pillPadCls: 'pl-1.5 pr-3.5 gap-2.5', pillIconPad: 'p-1' },
-            lg: { px: 52, textCls: 'text-xs sm:text-[13px]', fontIconCls: 'text-xl', gapCls: 'gap-x-7 gap-y-5', itemWidthCls: 'w-[86px]', pillPadCls: 'pl-2 pr-4 gap-2.5', pillIconPad: 'p-1.5' },
-            xl: { px: 64, textCls: 'text-sm', fontIconCls: 'text-2xl', gapCls: 'gap-x-8 gap-y-6', itemWidthCls: 'w-[98px]', pillPadCls: 'pl-2 pr-5 gap-3', pillIconPad: 'p-1.5' }
-        };
-
-        function setNavLayoutMode(mode) {
-            if (!requireLoggedIn('切换分类展示方式')) return;
-            navLayoutMode = mode === 'tabs' ? 'tabs' : 'cards';
-            localStorage.setItem('nav_layout_mode', navLayoutMode);
-            syncNavLayoutUI();
-            renderTabbedCategoryView();
-            scheduleAccountSnapshotSync();
-        }
-
-        function setTabIconSize(sizeKey) {
-            if (!requireLoggedIn('调整图标大小')) return;
-            if (!VALID_ICON_SIZES.includes(sizeKey)) return;
-            tabIconSize = sizeKey;
-            localStorage.setItem('nav_tab_icon_size', tabIconSize);
-            syncNavLayoutUI();
-            renderTabbedCategoryView();
-            scheduleAccountSnapshotSync();
-        }
-
-        function setTabIconShape(shapeKey) {
-            if (!requireLoggedIn('调整图标形状')) return;
-            if (!VALID_ICON_SHAPES.includes(shapeKey)) return;
-            tabIconShape = shapeKey;
-            localStorage.setItem('nav_tab_icon_shape', tabIconShape);
-            syncNavLayoutUI();
-            renderTabbedCategoryView();
-            scheduleAccountSnapshotSync();
-        }
-
-        function selectCategoryTab(tabId) {
-            activeCategoryTab = tabId || 'all';
-            localStorage.setItem('nav_active_category_tab', activeCategoryTab);
-            renderTabbedCategoryView();
-            scheduleAccountSnapshotSync();
-        }
-
-        function syncNavLayoutUI() {
-            const isTabs = navLayoutMode === 'tabs';
-            const cardsGrid = document.getElementById('main-nav-grid');
-            const tabbedBox = document.getElementById('tabbed-nav-container');
-            const colsSetting = document.getElementById('cards-only-cols-setting');
-            const iconSettings = document.getElementById('tabs-only-icon-settings');
-            const badge = document.getElementById('nav-layout-mode-badge');
-
-            if (cardsGrid) cardsGrid.classList.toggle('hidden', isTabs);
-            if (tabbedBox) tabbedBox.classList.toggle('hidden', !isTabs);
-            if (colsSetting) {
-                colsSetting.classList.toggle('opacity-40', isTabs);
-                colsSetting.classList.toggle('pointer-events-none', isTabs);
-            }
-            if (iconSettings) {
-                iconSettings.classList.toggle('opacity-40', !isTabs);
-                iconSettings.classList.toggle('pointer-events-none', !isTabs);
-            }
-            if (badge) badge.innerText = isTabs ? t('layoutTabsShort') : t('layoutCardsShort');
-
-            [
-                ['layout-btn-cards', !isTabs],
-                ['layout-btn-tabs', isTabs]
-            ].forEach(([id, active]) => {
-                const btn = document.getElementById(id);
-                if (!btn) return;
-                btn.classList.toggle('bg-indigo-600', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('text-slate-300', !active);
-            });
-
-            const sizeMeta = TAB_ICON_SIZE_MAP[tabIconSize] || TAB_ICON_SIZE_MAP.lg;
-            const sizeLabelMap = { sm: t('sizeSm'), md: t('sizeMd'), lg: t('sizeLg'), xl: t('sizeXl') };
-            const sizeValEl = document.getElementById('icon-size-val');
-            if (sizeValEl) sizeValEl.innerText = `${sizeLabelMap[tabIconSize]} (${sizeMeta.px}px)`;
-
-            document.querySelectorAll('.icon-size-opt').forEach(btn => {
-                const active = btn.getAttribute('data-icon-size') === tabIconSize;
-                btn.classList.toggle('bg-indigo-600', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('font-semibold', active);
-                btn.classList.toggle('bg-slate-800', !active);
-                btn.classList.toggle('text-slate-300', !active);
-            });
-
-            const shapeLabelMap = { rounded: t('shapeRounded'), circle: t('shapeCircle'), square: t('shapeSquare'), pill: t('shapePill') };
-            const shapeValEl = document.getElementById('icon-shape-val');
-            if (shapeValEl) shapeValEl.innerText = shapeLabelMap[tabIconShape] || t('shapeRounded');
-
-            document.querySelectorAll('.icon-shape-opt').forEach(btn => {
-                const active = btn.getAttribute('data-icon-shape') === tabIconShape;
-                btn.classList.toggle('bg-indigo-600', active);
-                btn.classList.toggle('text-white', active);
-                btn.classList.toggle('font-semibold', active);
-                btn.classList.toggle('bg-slate-800', !active);
-                btn.classList.toggle('text-slate-300', !active);
-            });
-        }
-
-        function getTabShapeRadiusClass(shape) {
-            if (shape === 'circle') return 'rounded-full';
-            if (shape === 'square') return 'rounded-lg';
-            if (shape === 'pill') return 'rounded-full';
-            return 'rounded-2xl';
-        }
-
-        function renderTabbedCategoryView() {
-            const barEl = document.getElementById('tabbed-category-bar');
-            const gridEl = document.getElementById('tabbed-tiles-grid');
-            if (!barEl || !gridEl) return;
-
-            const secs = cloudConfig.dynamicSections || [];
-            const isEditMode = isAccountLoggedIn() && localStorage.getItem('nav_edit_mode') === 'true';
-            const sizeMeta = TAB_ICON_SIZE_MAP[tabIconSize] || TAB_ICON_SIZE_MAP.lg;
-            const isPillBar = tabIconShape === 'pill';
-            const shapeRadiusCls = getTabShapeRadiusClass(tabIconShape);
-
-            if (activeCategoryTab !== 'all' && !secs.some(s => s.id === activeCategoryTab)) {
-                activeCategoryTab = 'all';
-                localStorage.setItem('nav_active_category_tab', 'all');
-            }
-
-            const tabs = [{ id: 'all', title: t('allCategoriesTab'), isAll: true }].concat(secs);
-            barEl.innerHTML = tabs.map(tab => {
-                const isActive = activeCategoryTab === tab.id;
-                const activeTextCls = isActive
-                    ? 'text-sky-400 font-semibold'
-                    : 'text-slate-200/90 hover:text-white font-medium';
-                const underlineHtml = isActive
-                    ? `<span class="absolute left-1/2 -translate-x-1/2 -bottom-1.5 w-9 h-[2.5px] rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.65)]"></span>`
-                    : '';
-                const editActions = (!tab.isAll && isEditMode)
-                    ? `<span class="ml-1.5 inline-flex items-center gap-1 opacity-80">
-                        <button type="button" onclick="event.stopPropagation(); openModal('edit-section', '${escapeHtml(tab.id)}')" class="text-[10px] text-sky-300 hover:text-sky-200 cursor-pointer" title="编辑分类"><i class="fas fa-pen"></i></button>
-                        <button type="button" onclick="event.stopPropagation(); deleteSectionById('${escapeHtml(tab.id)}')" class="text-[10px] text-rose-300 hover:text-rose-200 cursor-pointer" title="删除分类"><i class="fas fa-times"></i></button>
-                       </span>`
-                    : '';
-
-                return `
-                    <div class="relative inline-flex items-center pb-1">
-                        <button type="button" onclick="selectCategoryTab('${escapeHtml(tab.id)}')" class="text-sm sm:text-[15px] tracking-wide transition-colors cursor-pointer ${activeTextCls}">
-                            ${escapeHtml(tab.title)}
-                        </button>
-                        ${editActions}
-                        ${underlineHtml}
-                    </div>
-                `;
-            }).join('') + (isEditMode ? `
-                <button type="button" onclick="openModal('add-section')" class="px-2.5 py-1 rounded-full bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/30 text-indigo-300 text-xs cursor-pointer transition-colors flex items-center gap-1">
-                    <i class="fas fa-plus text-[10px]"></i><span>${escapeHtml(t('addSectionBtn'))}</span>
-                </button>
-            ` : '');
-
-            let displayItems = [];
-            if (activeCategoryTab === 'all') {
-                secs.forEach(sec => {
-                    (sec.links || []).forEach((lnk, idx) => {
-                        displayItems.push({ secId: sec.id, secTitle: sec.title, idx, link: lnk });
-                    });
-                });
-            } else {
-                const targetSec = secs.find(s => s.id === activeCategoryTab);
-                if (targetSec && Array.isArray(targetSec.links)) {
-                    targetSec.links.forEach((lnk, idx) => {
-                        displayItems.push({ secId: targetSec.id, secTitle: targetSec.title, idx, link: lnk });
-                    });
-                }
-            }
-
-            gridEl.className = isPillBar
-                ? 'flex flex-wrap items-center justify-center gap-3 px-2'
-                : `flex flex-wrap items-start justify-center ${sizeMeta.gapCls} px-2`;
-
-            if (displayItems.length === 0 && !isEditMode) {
-                gridEl.innerHTML = `<div class="w-full text-center text-xs text-slate-300/70 py-10">${escapeHtml(t('noCloudLinks'))}</div>`;
-                return;
-            }
-
-            const tilesHtml = displayItems.map(({ secId, idx, link }) => {
-                const rawName = link.name || '未命名';
-                const displayName = escapeHtml(rawName);
-                const safeHref = escapeHtml(sanitizeHttpUrl(link.url, '#'));
-                const matchedPreset = findMatchedPreset(rawName) || findMatchedPreset(link.url);
-
-                const customIconUrl = sanitizeHttpUrl(link.icon, '');
-                let autoFaviconUrl = '';
-                try {
-                    const host = new URL(sanitizeHttpUrl(link.url, '')).hostname;
-                    if (host) autoFaviconUrl = `https://unavatar.io/duckduckgo/${host}`;
-                } catch (e) {}
-
-                const finalImgSrc = (customIconUrl && customIconUrl !== '#') ? customIconUrl : autoFaviconUrl;
-                const innerIconPx = isPillBar ? Math.max(24, sizeMeta.px - 10) : sizeMeta.px;
-                const iconRadiusCls = isPillBar ? 'rounded-full' : shapeRadiusCls;
-                const iconBoxStyle = `width:${innerIconPx}px;height:${innerIconPx}px;`;
-                const iconPadCls = isPillBar ? sizeMeta.pillIconPad : (sizeMeta.px <= 36 ? 'p-1.5' : 'p-2');
-
-                let iconBadgeHtml = '';
-                if (finalImgSrc) {
-                    const fallbackType = matchedPreset ? 'fa' : 'char';
-                    const fallbackPayload = matchedPreset ? `${matchedPreset.iconClass} ${matchedPreset.color}` : rawName;
-                    iconBadgeHtml = `
-                        <div style="${iconBoxStyle}" class="${iconRadiusCls} bg-white/95 shadow-md flex items-center justify-center overflow-hidden ${iconPadCls} shrink-0">
-                            <img src="${escapeHtml(finalImgSrc)}" draggable="false" onerror="handleLinkIconFallback(this, '${escapeHtml(fallbackType)}', '${escapeHtml(fallbackPayload)}')" class="w-full h-full object-contain ${isPillBar ? 'rounded-full' : ''}" alt="${displayName}" />
-                        </div>
-                    `;
-                } else if (matchedPreset) {
-                    iconBadgeHtml = `
-                        <div style="${iconBoxStyle}" class="${iconRadiusCls} bg-white/95 shadow-md flex items-center justify-center ${sizeMeta.fontIconCls} ${escapeHtml(matchedPreset.color)} shrink-0">
-                            <i class="${escapeHtml(matchedPreset.iconClass)}"></i>
-                        </div>
-                    `;
-                } else {
-                    iconBadgeHtml = `
-                        <div style="${iconBoxStyle}" class="${iconRadiusCls} bg-white/95 text-indigo-600 shadow-md flex items-center justify-center font-bold ${sizeMeta.fontIconCls} shrink-0">
-                            ${escapeHtml(rawName.charAt(0).toUpperCase())}
-                        </div>
-                    `;
-                }
-
-                const editOverlay = isEditMode ? `
-                    <div class="absolute -top-1.5 -right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-20">
-                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openModal('edit-link', '${escapeHtml(secId)}', ${idx})" class="w-5 h-5 rounded-full bg-slate-900/90 hover:bg-sky-600 text-sky-300 hover:text-white text-[10px] flex items-center justify-center shadow cursor-pointer" title="编辑"><i class="fas fa-pen"></i></button>
-                        <button type="button" onclick="event.preventDefault(); event.stopPropagation(); deleteLinkByIndex('${escapeHtml(secId)}', ${idx})" class="w-5 h-5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px] flex items-center justify-center shadow cursor-pointer" title="删除"><i class="fas fa-trash"></i></button>
-                    </div>
-                ` : '';
-
-                if (isPillBar) {
-                    return `
-                        <div class="group relative inline-flex items-center">
-                            ${editOverlay}
-                            <a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="height:${sizeMeta.px}px;" class="inline-flex items-center ${sizeMeta.pillPadCls} rounded-full glass-card border border-white/15 hover:border-sky-400/60 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 max-w-[220px]">
-                                ${iconBadgeHtml}
-                                <span class="${sizeMeta.textCls} font-medium tracking-tight truncate">${displayName}</span>
-                            </a>
-                        </div>
-                    `;
-                }
-
-                return `
-                    <div class="group relative ${sizeMeta.itemWidthCls} flex flex-col items-center">
-                        ${editOverlay}
-                        <a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="w-full flex flex-col items-center gap-2 text-center group-hover:-translate-y-1 transition-transform duration-200">
-                            <div class="transition-transform duration-200 group-hover:scale-105">
-                                ${iconBadgeHtml}
-                            </div>
-                            <span class="${sizeMeta.textCls} font-medium tracking-tight truncate w-full px-0.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]">${displayName}</span>
-                        </a>
-                    </div>
-                `;
-            }).join('');
-
-            const addTileHtml = isEditMode ? (isPillBar ? `
-                <button type="button" onclick="openModal('add-link', '${escapeHtml(activeCategoryTab === 'all' ? (secs[0]?.id || '') : activeCategoryTab)}')" style="height:${sizeMeta.px}px;" class="inline-flex items-center gap-2 px-4 rounded-full border border-dashed border-slate-400/50 hover:border-indigo-400 text-slate-200 hover:text-indigo-300 transition-all cursor-pointer">
-                    <i class="fas fa-plus text-xs"></i>
-                    <span class="${sizeMeta.textCls} font-medium">${escapeHtml(t('addCloud'))}</span>
-                </button>
-            ` : `
-                <button type="button" onclick="openModal('add-link', '${escapeHtml(activeCategoryTab === 'all' ? (secs[0]?.id || '') : activeCategoryTab)}')" class="${sizeMeta.itemWidthCls} flex flex-col items-center gap-2 text-slate-200 hover:text-indigo-300 transition-all cursor-pointer">
-                    <div style="width:${sizeMeta.px}px;height:${sizeMeta.px}px;" class="${shapeRadiusCls} border-2 border-dashed border-slate-400/50 hover:border-indigo-400 bg-slate-900/25 flex items-center justify-center">
-                        <i class="fas fa-plus ${sizeMeta.fontIconCls}"></i>
-                    </div>
-                    <span class="${sizeMeta.textCls} font-medium drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]">${escapeHtml(t('addCloud'))}</span>
-                </button>
-            `) : '';
-
-            gridEl.innerHTML = tilesHtml + addTileHtml;
-        }
-
-        // --- 6. 时间、农历、节气、问候与天气 ---
-        const sTermNames = ["小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至", "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"];
-        const sTermInfo = [0, 21208, 42467, 63836, 85337, 107014, 128867, 150921, 173149, 195551, 218072, 240693, 263343, 285989, 308563, 331033, 353350, 375494, 397447, 419210, 440795, 462224, 483532, 504758];
-        function getSolarTerm(y, m, d) {
-            const baseDate = new Date(1900, 0, 6, 2, 5, 0);
-            const termDate = new Date((31556925974.7 * (y - 1900) + sTermInfo[(m * 2)]) + baseDate.getTime());
-            if (termDate.getMonth() == m && termDate.getDate() == d) return sTermNames[m * 2];
-            const termDate2 = new Date((31556925974.7 * (y - 1900) + sTermInfo[(m * 2 + 1)]) + baseDate.getTime());
-            if (termDate2.getMonth() == m && termDate2.getDate() == d) return sTermNames[m * 2 + 1];
-            return null;
-        }
-
-        const LUNAR_INFO = [
-            0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2,
-            0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977,
-            0x04970, 0x0a4b0, 0x0b4b5, 0x06a50, 0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970,
-            0x06566, 0x0d4a0, 0x0ea50, 0x06e95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950,
-            0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2, 0x0a950, 0x0b557,
-            0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5b0, 0x14573, 0x052b0, 0x0a9a8, 0x0e950, 0x06aa0,
-            0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0,
-            0x096d0, 0x04dd5, 0x04ad0, 0x0a4d0, 0x0d4d4, 0x0d250, 0x0d558, 0x0b540, 0x0b6a0, 0x195a6,
-            0x095b0, 0x049b0, 0x0a974, 0x0a4b0, 0x0b27a, 0x06a50, 0x06d40, 0x0af46, 0x0ab60, 0x09570,
-            0x04af5, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06b58, 0x055c0, 0x0ab60, 0x096d5, 0x092e0,
-            0x0c960, 0x0d954, 0x0d4a0, 0x0da50, 0x07552, 0x056a0, 0x0abb7, 0x025d0, 0x092d0, 0x0cab5,
-            0x0a950, 0x0b4a0, 0x0baa4, 0x0ad50, 0x055d9, 0x04ba0, 0x0a5b0, 0x15176, 0x052b0, 0x0a930,
-            0x07954, 0x06aa0, 0x0ad50, 0x05b52, 0x04b60, 0x096e6, 0x0a4e0, 0x0d260, 0x0ea65, 0x0d530,
-            0x05aa0, 0x076a3, 0x096d0, 0x04bd7, 0x04ad0, 0x0a4d0, 0x1d0b6, 0x0d250, 0x0d520, 0x0dd45,
-            0x0b5a0, 0x056d0, 0x055b2, 0x049b0, 0x0a577, 0x0a4b0, 0x0aa50, 0x1b255, 0x06d20, 0x0ada0,
-            0x14b63, 0x09370, 0x049f8, 0x04970, 0x064b0, 0x168a6, 0x0ea50, 0x06b20, 0x1a6c4, 0x0aae0,
-            0x092e0, 0x0d2e3, 0x0c960, 0x0d557, 0x0d4a0, 0x0da50, 0x05d55, 0x056a0, 0x0a6d0, 0x055d4,
-            0x052d0, 0x0a9b8, 0x0a950, 0x0b4a0, 0x0b6a6, 0x0ad50, 0x055a0, 0x0aba4, 0x0a5b0, 0x052b0,
-            0x0b273, 0x06930, 0x07337, 0x06aa0, 0x0ad50, 0x14b55, 0x04b60, 0x0a570, 0x054e4, 0x0d160,
-            0x0e968, 0x0d520, 0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a2d0, 0x0d150, 0x0f252,
-            0x0d520
-        ];
-        const GAN = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
-        const ZHI = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-        const ZODIAC = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"];
-        const LUNAR_MONTHS_ZH = ["正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "冬", "腊"];
-        const LUNAR_MONTHS_EN = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
-        const LUNAR_DAYS_ZH = [
-            "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
-            "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
-            "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
-        ];
-
-        function lunarYearDays(y) {
-            let sum = 348;
-            for (let i = 0x8000; i > 0x8; i >>= 1) {
-                sum += (LUNAR_INFO[y - 1900] & i) ? 1 : 0;
-            }
-            return sum + leapMonthDays(y);
-        }
-        function leapMonth(y) {
-            return LUNAR_INFO[y - 1900] & 0xf;
-        }
-        function leapMonthDays(y) {
-            if (!leapMonth(y)) return 0;
-            return (LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29;
-        }
-        function lunarMonthDays(y, m) {
-            return (LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29;
-        }
-
-        function getLunarDateInfo(dateObj, depth = 0) {
-            const target = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-            const base = new Date(1900, 0, 31);
-            let offset = Math.round((target.getTime() - base.getTime()) / 86400000);
-            if (offset < 0 || offset > 73048) return null;
-
-            let lunarYear = 1900;
-            let daysInYear = 0;
-            for (let y = 1900; y <= 2100 && offset > 0; y++) {
-                daysInYear = lunarYearDays(y);
-                if (offset < daysInYear) {
-                    lunarYear = y;
-                    break;
-                }
-                offset -= daysInYear;
-                lunarYear = y + 1;
-            }
-
-            const leap = leapMonth(lunarYear);
-            let isLeap = false;
-            let lunarMonth = 1;
-            let daysInMonth = 0;
-
-            for (let m = 1; m <= 12 && offset >= 0; m++) {
-                if (leap > 0 && m === (leap + 1) && !isLeap) {
-                    --m;
-                    isLeap = true;
-                    daysInMonth = leapMonthDays(lunarYear);
-                } else {
-                    daysInMonth = lunarMonthDays(lunarYear, m);
-                }
-                if (offset < daysInMonth) {
-                    lunarMonth = m;
-                    break;
-                }
-                offset -= daysInMonth;
-                if (isLeap && m === leap) {
-                    isLeap = false;
-                }
-            }
-
-            const lunarDay = Math.max(1, offset + 1);
-            const ganIndex = ((lunarYear - 4) % 10 + 10) % 10;
-            const zhiIndex = ((lunarYear - 4) % 12 + 12) % 12;
-            const gzYear = `${GAN[ganIndex]}${ZHI[zhiIndex]}`;
-            const zodiac = ZODIAC[zhiIndex];
-            const monthNameZh = `${isLeap ? '闰' : ''}${LUNAR_MONTHS_ZH[lunarMonth - 1]}月`;
-            const dayNameZh = LUNAR_DAYS_ZH[lunarDay - 1] || `${lunarDay}日`;
-
-            const festMap = {
-                "1-1": "春节",
-                "1-15": "元宵节",
-                "2-2": "龙抬头",
-                "5-5": "端午节",
-                "7-7": "七夕节",
-                "7-15": "中元节",
-                "8-15": "中秋节",
-                "9-9": "重阳节",
-                "12-8": "腊八节",
-                "12-23": "小年"
-            };
-            let isEve = false;
-            if (depth === 0) {
-                const nextDay = new Date(target.getTime() + 86400000);
-                const nextLunar = getLunarDateInfo(nextDay, 1);
-                isEve = !!(nextLunar && nextLunar.month === 1 && nextLunar.day === 1);
-            }
-            const festivalZh = isEve ? "除夕" : (isLeap ? "" : (festMap[`${lunarMonth}-${lunarDay}`] || ""));
-
-            return {
-                year: lunarYear,
-                month: lunarMonth,
-                day: lunarDay,
-                isLeap,
-                gzYear,
-                zodiac,
-                monthNameZh,
-                dayNameZh,
-                festivalZh,
-                monthNameEn: `${isLeap ? 'Leap ' : ''}${LUNAR_MONTHS_EN[lunarMonth - 1]} Mo`
-            };
-        }
-
-        function renderLunarInfo(now = new Date()) {
-            const textEl = document.getElementById('lunar-text');
-            if (!textEl) return;
-            const info = getLunarDateInfo(now);
-            if (!info) {
-                textEl.innerText = currentLang === 'zh' ? '农历超出计算范围' : 'Out of lunar range';
-                return;
-            }
-            if (currentLang === 'zh') {
-                const festPart = info.festivalZh ? ` · ${info.festivalZh}` : '';
-                textEl.innerText = `${t('lunarPrefix')} ${info.gzYear}年(${info.zodiac}) ${info.monthNameZh}${info.dayNameZh}${festPart}`;
-            } else {
-                const festPart = info.festivalZh ? ` · ${info.festivalZh}` : '';
-                textEl.innerText = `${t('lunarPrefix')}: ${info.monthNameEn}, Day ${info.day}${festPart}`;
-            }
-        }
-
-        function updateClockAndGreeting() {
-            const now = new Date();
-            const y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), h = now.getHours();
-            const clockEl = document.getElementById('clock');
-            if (clockEl) {
-                clockEl.innerText = `${String(h).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-            }
-
-            renderLunarInfo(now);
-
-            let greetStr = "";
-            if (currentLang === 'zh') {
-                const term = getSolarTerm(y, m, d);
-                const md = `${String(m + 1).padStart(2, '0')}${String(d).padStart(2, '0')}`;
-                const fests = { "0101": "元旦快乐", "0308": "妇女节快乐", "0501": "五一劳动节", "0601": "儿童节快乐", "1001": "国庆节快乐", "1225": "圣诞节" };
-                const fest = fests[md] || null;
-                if (fest) greetStr = `🎉 今天是 ${fest}，祝你开心！`;
-                else if (term) greetStr = `🍃 今日节气 · 【${term}】，顺应四时，平安喜乐。`;
-                else if (h >= 0 && h < 5) greetStr = "🌙 夜深了，静谧的星空在守护你，早点休息哦";
-                else if (h >= 5 && h < 8) greetStr = "🌅 清晨的朝阳刚刚升起，新的一天充满希望";
-                else if (h >= 8 && h < 11.5) greetStr = "☀️ 早上好，专注当下，今天也要元气满满";
-                else if (h >= 11.5 && h < 13.5) greetStr = "🍲 中午好，记得按时吃饭，歇息一下双眼";
-                else if (h >= 13.5 && h < 17.5) greetStr = "☕ 下午好，来杯清茶或咖啡，继续保持高效";
-                else if (h >= 17.5 && h < 19.5) greetStr = "🌇 傍晚好，落日余晖很美，放下疲惫准备享受夜晚吧";
-                else greetStr = "✨ 晚上好，属于自己的惬意时光，好好犒劳一下自己";
-            } else {
-                if (h >= 0 && h < 5) greetStr = "🌙 Late night, the stars are watching over you. Sleep early.";
-                else if (h >= 5 && h < 8) greetStr = "🌅 The morning sun is rising, a new day full of hope.";
-                else if (h >= 8 && h < 11.5) greetStr = "☀️ Good morning! Stay focused and full of energy.";
-                else if (h >= 11.5 && h < 13.5) greetStr = "🍲 Good noon! Remember to eat on time and rest your eyes.";
-                else if (h >= 13.5 && h < 17.5) greetStr = "☕ Good afternoon! Grab a tea or coffee and keep it up.";
-                else if (h >= 17.5 && h < 19.5) greetStr = "🌇 Good evening! The sunset is beautiful. Relax and enjoy.";
-                else greetStr = "✨ Good night! Enjoy your cozy time and treat yourself well.";
-            }
-            const greetEl = document.getElementById('greeting');
-            if (greetEl) greetEl.innerText = greetStr;
-        }
-        setInterval(updateClockAndGreeting, 1000);
-
-        async function fetchWithTimeout(url, timeoutMs = 5000) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
-            try {
-                return await fetch(url, { signal: controller.signal });
-            } finally {
-                clearTimeout(timer);
-            }
-        }
-
-        let weatherState = { city: "Earth", temp: 26, code: 0, fetched: false };
-        async function fetchWeather() {
-            try {
-                let latitude = null;
-                let longitude = null;
-                let resolvedCity = "";
-
-                if (weatherLocationConfig.customEnabled && (weatherLocationConfig.city || '').trim()) {
-                    const queryCity = weatherLocationConfig.city.trim();
-                    const geoLang = currentLang === 'zh' ? 'zh' : 'en';
-                    const geoRes = await fetchWithTimeout(
-                        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(queryCity)}&count=1&language=${geoLang}&format=json`,
-                        4500
-                    );
-                    if (!geoRes.ok) throw new Error();
-                    const geoData = await geoRes.json();
-                    const first = geoData?.results?.[0];
-                    if (!first || typeof first.latitude !== 'number' || typeof first.longitude !== 'number') {
-                        syncWeatherLocationUI(t('weatherCityNotFound'));
-                        return;
-                    }
-                    latitude = first.latitude;
-                    longitude = first.longitude;
-                    resolvedCity = first.name || queryCity;
-                    syncWeatherLocationUI(`${t('weatherCustomStatus')}${resolvedCity}`);
-                } else {
-                    const ipRes = await fetchWithTimeout('https://ipapi.co/json/', 4500);
-                    if (!ipRes.ok) throw new Error();
-                    const ipData = await ipRes.json();
-                    latitude = ipData.latitude;
-                    longitude = ipData.longitude;
-                    resolvedCity = ipData.city || "Earth";
-                }
-
-                if (!latitude || !longitude) throw new Error();
-                const weatherRes = await fetchWithTimeout(
-                    `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}&current_weather=true`,
-                    4500
-                );
-                if (!weatherRes.ok) throw new Error();
-                const weatherData = await weatherRes.json();
-                weatherState = {
-                    city: resolvedCity || "Earth",
-                    temp: Math.round(weatherData.current_weather.temperature),
-                    code: weatherData.current_weather.weathercode,
-                    fetched: true
-                };
-            } catch (e) {
-                weatherState.fetched = false;
-            }
-            renderWeather();
-        }
-
-        function renderWeather() {
-            const el = document.getElementById('weather-info');
-            if (!el) return;
-            if (!weatherState.fetched) {
-                el.innerHTML = `<i class="fas fa-cloud text-slate-400"></i> <span>${escapeHtml(t('weatherDefault'))}</span>`;
-                return;
-            }
-            let displayCity = weatherState.city;
-            if (currentLang === 'zh') {
-                const cityMap = { "Singapore": "新加坡", "Santa Clara": "圣克拉拉", "San Jose": "圣何塞", "Beijing": "北京", "Shanghai": "上海", "Shenzhen": "深圳", "Guangzhou": "广州", "Hangzhou": "杭州", "Chengdu": "成都", "Hong Kong": "香港", "Huzhou": "湖州", "Tokyo": "东京" };
-                displayCity = cityMap[displayCity] || displayCity.replace(/Province|City/gi, "").trim();
-            }
-            const code = weatherState.code;
-            let icon = 'fa-cloud';
-            let descKey = 'weatherCloudy';
-            if (code === 0) { icon = 'fa-sun text-amber-500'; descKey = 'weatherClear'; }
-            else if ([1, 2, 3].includes(code)) { icon = 'fa-cloud-sun text-indigo-300'; descKey = 'weatherCloudy'; }
-            else if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) { icon = 'fa-cloud-showers-heavy text-sky-400'; descKey = 'weatherRain'; }
-            else if ([71, 73, 75, 77, 85, 86].includes(code)) { icon = 'fa-snowflake text-blue-200'; descKey = 'weatherSnow'; }
-            else if ([95, 96, 99].includes(code)) { icon = 'fa-bolt text-yellow-500'; descKey = 'weatherThunder'; }
-            el.innerHTML = `<i class="fas ${icon}"></i> <span>${escapeHtml(displayCity)} · ${escapeHtml(t(descKey))} ${escapeHtml(weatherState.temp)}°C</span>`;
-        }
-
-        // --- 7. 搜索引擎 ---
-        const engines = {
-            google: { action: 'https://www.google.com/search', name: 'q', placeholderKey: 'searchGoogle', icon: 'fab fa-google text-blue-400' },
-            bing: { action: 'https://cn.bing.com/search', name: 'q', placeholderKey: 'searchBing', icon: 'fab fa-microsoft text-teal-400' },
-            baidu: { action: 'https://www.baidu.com/s', name: 'wd', placeholderKey: 'searchBaidu', icon: 'fas fa-paw text-red-400' },
-            github: { action: 'https://github.com/search', name: 'q', placeholderKey: 'searchGithub', icon: 'fab fa-github text-slate-400' }
-        };
-        function toggleEngineMenu(e) {
-            e.stopPropagation();
-            document.getElementById('theme-panel')?.classList.add('hidden');
-            document.getElementById('engine-menu').classList.toggle('hidden');
-        }
-        function selectEngine(key) {
-            currentEngineKey = engines[key] ? key : 'google';
-            const form = document.getElementById('search-form');
-            const input = document.getElementById('search-input');
-            const icon = document.getElementById('engine-icon');
-            if (!form || !input || !icon) return;
-            form.action = engines[currentEngineKey].action;
-            input.name = engines[currentEngineKey].name;
-            input.setAttribute('data-i18n-placeholder', engines[currentEngineKey].placeholderKey);
-            input.placeholder = t(engines[currentEngineKey].placeholderKey);
-            icon.className = engines[currentEngineKey].icon;
-            document.getElementById('engine-menu')?.classList.add('hidden');
-        }
-
-        // --- 8. 分类与标签弹窗 + 自动匹配图表 ---
-        const QUICK_SITE_PRESETS = [
-            { name: 'GitHub', aliases: ['github', 'gh', '代码'], url: 'https://github.com', iconClass: 'fab fa-github', color: 'text-slate-200' },
-            { name: 'YouTube', aliases: ['youtube', 'yt', '油管'], url: 'https://www.youtube.com', iconClass: 'fab fa-youtube', color: 'text-red-400' },
-            { name: 'Bilibili', aliases: ['bilibili', 'b站', '哔哩哔哩', 'bili'], url: 'https://www.bilibili.com', iconClass: 'fas fa-tv', color: 'text-pink-400' },
-            { name: 'ChatGPT', aliases: ['chatgpt', 'openai', 'gpt'], url: 'https://chatgpt.com', iconClass: 'fas fa-robot', color: 'text-emerald-400' },
-            { name: 'Google', aliases: ['google', '谷歌'], url: 'https://www.google.com', iconClass: 'fab fa-google', color: 'text-blue-400' },
-            { name: '百度', aliases: ['baidu', '百度'], url: 'https://www.baidu.com', iconClass: 'fas fa-paw', color: 'text-red-400' },
-            { name: '知乎', aliases: ['zhihu', '知乎'], url: 'https://www.zhihu.com', iconClass: 'fas fa-book-open', color: 'text-sky-400' },
-            { name: 'Notion', aliases: ['notion', '笔记'], url: 'https://www.notion.so', iconClass: 'fas fa-sticky-note', color: 'text-slate-200' },
-            { name: 'X / Twitter', aliases: ['twitter', 'x', '推特'], url: 'https://x.com', iconClass: 'fab fa-twitter', color: 'text-sky-400' },
-            { name: 'Discord', aliases: ['discord', 'dc'], url: 'https://discord.com/app', iconClass: 'fab fa-discord', color: 'text-indigo-400' },
-            { name: 'Figma', aliases: ['figma', '设计'], url: 'https://www.figma.com', iconClass: 'fab fa-figma', color: 'text-purple-400' },
-            { name: '豆瓣', aliases: ['douban', '豆瓣'], url: 'https://www.douban.com', iconClass: 'fas fa-film', color: 'text-emerald-400' }
-        ];
-
-        function findMatchedPreset(text) {
-            const q = (text || '').trim().toLowerCase();
-            if (!q) return null;
-            return QUICK_SITE_PRESETS.find(item => {
-                const host = (() => {
-                    try { return new URL(item.url).hostname.replace(/^www\./, '').toLowerCase(); }
-                    catch (e) { return ''; }
-                })();
-                return (
-                    item.name.toLowerCase() === q ||
-                    item.name.toLowerCase().includes(q) ||
-                    q.includes(item.name.toLowerCase()) ||
-                    (host && (q.includes(host) || host.includes(q))) ||
-                    item.aliases.some(a => a.toLowerCase() === q || q.includes(a.toLowerCase()) || a.toLowerCase().includes(q))
-                );
-            }) || null;
-        }
-
-        function autoMatchTabIconAndUrl(nameVal, urlVal) {
-            const matched = findMatchedPreset(nameVal) || findMatchedPreset(urlVal);
-            let normalizedUrl = (urlVal || '').trim();
-            if (matched && !normalizedUrl) normalizedUrl = matched.url;
-            if (normalizedUrl) {
-                normalizedUrl = sanitizeHttpUrl(normalizedUrl, '');
-            }
-
-            let iconUrl = '';
-            if (matched && matched.iconUrl) {
-                iconUrl = sanitizeHttpUrl(matched.iconUrl, '');
-            } else if (normalizedUrl && normalizedUrl !== '#') {
-                try {
-                    const host = new URL(normalizedUrl).hostname;
-                    iconUrl = `https://unavatar.io/duckduckgo/${host}`;
-                } catch (e) {}
-            }
-            return { matched, normalizedUrl, iconUrl };
-        }
-
-        function renderQuickSitePresets() {
-            const box = document.getElementById('quick-site-presets');
-            if (!box) return;
-            const currentUrl = (document.getElementById('site-url')?.value || '').trim().toLowerCase();
-            box.innerHTML = QUICK_SITE_PRESETS.map(p => {
-                let active = false;
-                try {
-                    active = !!(currentUrl && currentUrl.includes(new URL(p.url).hostname.replace(/^www\./, '')));
-                } catch (e) {}
-                return `
-                    <button type="button" onclick="applyQuickSitePreset('${escapeHtml(p.name)}')" title="${escapeHtml(p.name)} (${escapeHtml(p.url)})" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] truncate cursor-pointer transition-all ${active ? 'bg-indigo-600/30 border-indigo-500 text-white' : 'bg-slate-800/90 hover:bg-slate-800 border-slate-700/70 text-slate-200'}">
-                        <i class="${escapeHtml(p.iconClass)} ${escapeHtml(p.color)} shrink-0 text-xs"></i>
-                        <span class="truncate">${escapeHtml(p.name)}</span>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function applyQuickSitePreset(presetName) {
-            const preset = QUICK_SITE_PRESETS.find(p => p.name === presetName);
-            if (!preset) return;
-            const nameInput = document.getElementById('site-name');
-            const urlInput = document.getElementById('site-url');
-            if (nameInput) nameInput.value = preset.name;
-            if (urlInput) urlInput.value = preset.url;
-            updateMatchedIconPreview();
-            renderQuickSitePresets();
-            renderTabMatchChart();
-        }
-
-        function isAutoMatchTabEnabled() {
-            const cb = document.getElementById('auto-match-tab-enabled');
-            return cb ? !!cb.checked : true;
-        }
-
-        function toggleAutoMatchTab(enabled) {
-            if (enabled) {
-                const nameVal = document.getElementById('site-name')?.value || '';
-                const urlVal = document.getElementById('site-url')?.value || '';
-                autoMatchSiteByName(nameVal || urlVal);
-            }
-            renderTabMatchChart();
-        }
-
-        function getTabCategoryLabel(matched, host) {
-            const s = `${matched ? matched.name : ''} ${host || ''}`.toLowerCase();
-            if (/github|gitlab|figma|notion|code|dev/.test(s)) return '开发/协作';
-            if (/chatgpt|openai|ai|claude|gemini/.test(s)) return 'AI 助手';
-            if (/youtube|bilibili|b站|douban|tv|video/.test(s)) return '影音娱乐';
-            if (/twitter|x\.com|discord|zhihu|知乎|social/.test(s)) return '社区/社交';
-            if (/google|baidu|百度|bing/.test(s)) return '搜索/门户';
-            return '常规站点';
-        }
-
-        function renderTabMatchChart() {
-            const box = document.getElementById('tab-match-chart-preview');
-            if (!box) return;
-            const nameVal = (document.getElementById('site-name')?.value || '').trim();
-            const urlVal = (document.getElementById('site-url')?.value || '').trim();
-            const enabled = isAutoMatchTabEnabled();
-            const { matched, normalizedUrl, iconUrl } = autoMatchTabIconAndUrl(nameVal, urlVal);
-            let host = '';
-            try {
-                if (normalizedUrl && normalizedUrl !== '#') host = new URL(normalizedUrl).hostname.replace(/^www\./, '');
-            } catch (e) {}
-
-            if (!enabled) {
-                box.innerHTML = `<div class="flex items-center justify-between text-slate-400"><span>标签页自动匹配已关闭</span><span class="px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300 text-[10px]">已停用</span></div>`;
-                return;
-            }
-
-            if (!nameVal && !urlVal) {
-                box.innerHTML = `
-                    <div class="flex items-center justify-between text-slate-400">
-                        <span>输入网站名称或网址，自动匹配标签页图标与图表</span>
-                        <span class="text-indigo-400 font-semibold">待匹配</span>
-                    </div>
-                    <div class="grid grid-cols-3 gap-1.5 pt-1">
-                        <div class="bg-slate-900/80 rounded-lg p-1.5 border border-slate-700/50"><div class="text-[10px] text-slate-400">预设库</div><div class="h-1.5 rounded bg-indigo-500/40 mt-1 w-1/2"></div></div>
-                        <div class="bg-slate-900/80 rounded-lg p-1.5 border border-slate-700/50"><div class="text-[10px] text-slate-400">域名图标</div><div class="h-1.5 rounded bg-emerald-500/40 mt-1 w-1/3"></div></div>
-                        <div class="bg-slate-900/80 rounded-lg p-1.5 border border-slate-700/50"><div class="text-[10px] text-slate-400">分类标签</div><div class="h-1.5 rounded bg-amber-500/40 mt-1 w-2/3"></div></div>
-                    </div>
-                `;
-                return;
-            }
-
-            const score = matched ? 96 : (host ? 78 : 45);
-            const category = getTabCategoryLabel(matched, host);
-            const iconBadge = matched
-                ? `<i class="${escapeHtml(matched.iconClass)} ${escapeHtml(matched.color)} text-sm"></i>`
-                : (iconUrl ? `<img src="${escapeHtml(iconUrl)}" onerror="this.style.display='none'" class="w-4 h-4 rounded object-contain" alt="tab-icon" />` : `<i class="fas fa-globe text-indigo-400 text-sm"></i>`);
-
-            box.innerHTML = `
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-6 h-6 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">${iconBadge}</span>
-                        <div class="truncate">
-                            <div class="font-semibold text-slate-100 truncate">${escapeHtml(matched ? matched.name : (nameVal || host))}</div>
-                            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(host || '等待有效网址')} · ${escapeHtml(category)}</div>
-                        </div>
-                    </div>
-                    <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold text-[10px] shrink-0">匹配度 ${score}%</span>
-                </div>
-                <div class="pt-1">
-                    <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-700/60">
-                        <div class="h-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 transition-all duration-300" style="width: ${score}%;"></div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function handleSiteUrlInput(val) {
-            if (isAutoMatchTabEnabled()) {
-                const nameInput = document.getElementById('site-name');
-                const iconInput = document.getElementById('site-icon-url');
-                const { matched, iconUrl } = autoMatchTabIconAndUrl(nameInput ? nameInput.value : '', val);
-                if (matched && nameInput && !nameInput.value.trim()) nameInput.value = matched.name;
-                if (iconUrl && iconInput && !iconInput.value.trim()) iconInput.value = iconUrl;
-            }
-            updateMatchedIconPreview();
-            renderQuickSitePresets();
-            renderTabMatchChart();
-        }
-
-        function autoMatchSiteByName(val) {
-            const urlInput = document.getElementById('site-url');
-            const iconInput = document.getElementById('site-icon-url');
-            if (isAutoMatchTabEnabled()) {
-                const { matched, normalizedUrl, iconUrl } = autoMatchTabIconAndUrl(val, urlInput ? urlInput.value : '');
-                if (matched && urlInput && !urlInput.value.trim()) urlInput.value = normalizedUrl || matched.url;
-                if (iconUrl && iconInput && !iconInput.value.trim()) iconInput.value = iconUrl;
-            }
-            updateMatchedIconPreview();
-            renderQuickSitePresets();
-            renderTabMatchChart();
-        }
-
-        function toggleCustomIconInput(enabled) {
-            const input = document.getElementById('site-icon-url');
-            if (!input) return;
-            input.disabled = !enabled;
-            input.classList.toggle('opacity-50', !enabled);
-            input.classList.toggle('cursor-not-allowed', !enabled);
-            updateMatchedIconPreview();
-        }
-
-        function updateMatchedIconPreview() {
-            const preview = document.getElementById('matched-icon-preview');
-            if (!preview) return;
-            const nameVal = (document.getElementById('site-name')?.value || '').trim();
-            const rawUrl = (document.getElementById('site-url')?.value || '').trim();
-            const iconEnabled = document.getElementById('site-icon-enabled')?.checked !== false;
-            const customIconUrl = iconEnabled ? sanitizeHttpUrl(document.getElementById('site-icon-url')?.value || '', '') : '';
-            if (!nameVal && !rawUrl && (!customIconUrl || customIconUrl === '#')) {
-                preview.innerHTML = '';
-                return;
-            }
-            const matched = findMatchedPreset(nameVal) || findMatchedPreset(rawUrl);
-            if (customIconUrl && customIconUrl !== '#') {
-                preview.innerHTML = `<img src="${escapeHtml(customIconUrl)}" onerror="this.style.display='none'" class="w-3.5 h-3.5 rounded object-contain" alt="icon" /> <span>自定义图标</span>`;
-                return;
-            }
-            const normalized = sanitizeHttpUrl(rawUrl || (matched ? matched.url : ''), '');
-            try {
-                const host = new URL(normalized).hostname;
-                const faHtml = matched ? `<i class="${escapeHtml(matched.iconClass)} ${escapeHtml(matched.color)}"></i>` : `<i class="fas fa-globe text-indigo-400"></i>`;
-                preview.innerHTML = `${faHtml} <img src="https://unavatar.io/duckduckgo/${escapeHtml(host)}" onerror="this.style.display='none'" class="w-3.5 h-3.5 rounded object-contain" alt="icon" /> <span>${escapeHtml(host)}</span>`;
-            } catch (e) {
-                preview.innerHTML = matched ? `<i class="${escapeHtml(matched.iconClass)} ${escapeHtml(matched.color)}"></i> <span>${escapeHtml(matched.name)}</span>` : '';
-            }
-        }
-
-        function populateModalSectionSelect(targetSecId) {
-            const sel = document.getElementById('modal-section-select');
-            if (!sel) return;
-            const secs = cloudConfig.dynamicSections || [];
-            sel.innerHTML = secs.map(s => `<option value="${escapeHtml(s.id)}" ${s.id === targetSecId ? 'selected' : ''}>${escapeHtml(s.title)}</option>`).join('');
-        }
-
-        function openModal(mode, secId = null, linkIndex = null) {
-            if (!requireLoggedIn('编辑分类或标签')) return;
-            const secs = cloudConfig.dynamicSections || [];
-            if ((mode === 'add-link' || mode === 'edit-link') && secs.length === 0) {
-                alert(currentLang === 'zh' ? '当前还没有分类区域，请先添加分类！' : 'Please create a category first!');
-                mode = 'add-section';
-            }
-
-            modalState = {
-                mode,
-                secId: secId || (secs[0] ? secs[0].id : null),
-                linkIndex
-            };
-
-            const titleEl = document.getElementById('modal-title-text');
-            const secFields = document.getElementById('section-modal-fields');
-            const linkFields = document.getElementById('link-modal-fields');
-
-            if (mode === 'add-section' || mode === 'edit-section') {
-                titleEl.innerText = mode === 'add-section' ? '添加分类区域' : '编辑分类区域';
-                secFields.classList.remove('hidden');
-                linkFields.classList.add('hidden');
-
-                const secObj = mode === 'edit-section' ? secs.find(s => s.id === modalState.secId) : null;
-                const nameInput = document.getElementById('section-name-input');
-                nameInput.value = secObj ? (secObj.title || '') : '';
-                document.getElementById('section-icon-input').value = secObj ? (secObj.icon || '') : '';
-                document.getElementById('modal').classList.remove('hidden');
-                setTimeout(() => nameInput?.focus(), 20);
-            } else {
-                titleEl.innerText = mode === 'add-link' ? '添加标签' : '编辑标签';
-                secFields.classList.add('hidden');
-                linkFields.classList.remove('hidden');
-                populateModalSectionSelect(modalState.secId);
-
-                const secObj = secs.find(s => s.id === modalState.secId);
-                const item = (mode === 'edit-link' && secObj && secObj.links) ? secObj.links[linkIndex] : null;
-
-                const siteNameInput = document.getElementById('site-name');
-                siteNameInput.value = item ? (item.name || '') : '';
-                document.getElementById('site-url').value = item ? (item.url || '') : '';
-                document.getElementById('site-icon-url').value = item ? (item.icon || '') : '';
-
-                const enableCheckbox = document.getElementById('site-icon-enabled');
-                if (enableCheckbox) {
-                    enableCheckbox.checked = true;
-                    toggleCustomIconInput(true);
-                }
-                const autoCb = document.getElementById('auto-match-tab-enabled');
-                if (autoCb) autoCb.checked = true;
-
-                renderQuickSitePresets();
-                updateMatchedIconPreview();
-                renderTabMatchChart();
-                document.getElementById('modal').classList.remove('hidden');
-                setTimeout(() => siteNameInput?.focus(), 20);
-            }
-        }
-
-        function closeModal() {
-            document.getElementById('modal')?.classList.add('hidden');
-        }
-
-        function closeModalOnBlank(e) {
-            if (e.target.id === 'modal') closeModal();
-        }
-
-        function confirmModalSave() {
-            if (!requireLoggedIn('保存分类或标签')) return;
-            const secs = (cloudConfig.dynamicSections || []).slice();
-
-            if (modalState.mode === 'add-section' || modalState.mode === 'edit-section') {
-                const title = (document.getElementById('section-name-input')?.value || '').trim();
-                const icon = (document.getElementById('section-icon-input')?.value || '').trim();
-                if (!title) return alert(currentLang === 'zh' ? '请填写分类名称！' : 'Please enter a category name!');
-
-                if (modalState.mode === 'add-section') {
-                    const newSec = {
-                        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                        title,
-                        icon,
-                        links: []
-                    };
-                    secs.push(newSec);
-                    selectedSettingsSecId = newSec.id;
-                } else {
-                    const target = secs.find(s => s.id === modalState.secId);
-                    if (target) {
-                        target.title = title;
-                        target.icon = icon;
-                    }
-                }
-                saveDynamicSections(secs);
-                closeModal();
-                return;
-            }
-
-            const chosenSecId = document.getElementById('modal-section-select')?.value || modalState.secId;
-            const name = (document.getElementById('site-name')?.value || '').trim();
-            const rawUrl = (document.getElementById('site-url')?.value || '').trim();
-            const iconEnabled = document.getElementById('site-icon-enabled')?.checked !== false;
-            let icon = iconEnabled ? (document.getElementById('site-icon-url')?.value || '').trim() : '';
-
-            const safeUrl = sanitizeHttpUrl(rawUrl, '');
-            if (!name || !rawUrl || !safeUrl || safeUrl === '#') {
-                return alert(currentLang === 'zh' ? '请完整填写有效的网站名称和网址！' : 'Please fill in a valid name and URL!');
-            }
-
-            if (iconEnabled && !icon && isAutoMatchTabEnabled()) {
-                const autoRes = autoMatchTabIconAndUrl(name, safeUrl);
-                if (autoRes.iconUrl) icon = autoRes.iconUrl;
-            }
-            const safeIcon = icon ? sanitizeHttpUrl(icon, '') : '';
-
-            const linkData = (safeIcon && safeIcon !== '#') ? { name, url: safeUrl, icon: safeIcon } : { name, url: safeUrl };
-            const destSec = secs.find(s => s.id === chosenSecId);
-            if (!destSec) return;
-            if (!Array.isArray(destSec.links)) destSec.links = [];
-
-            if (modalState.mode === 'edit-link' && modalState.linkIndex !== null) {
-                if (modalState.secId && modalState.secId !== chosenSecId) {
-                    const oldSec = secs.find(s => s.id === modalState.secId);
-                    if (oldSec && Array.isArray(oldSec.links)) oldSec.links.splice(modalState.linkIndex, 1);
-                    destSec.links.push(linkData);
-                } else {
-                    destSec.links[modalState.linkIndex] = linkData;
-                }
-            } else {
-                destSec.links.push(linkData);
-            }
-
-            selectedSettingsSecId = destSec.id;
-            saveDynamicSections(secs);
-            closeModal();
-        }
-
-        // --- 9. 本地多账号管理（支持注册、登录、退出、配置隔离与备份导入/导出） ---
-        const ACCOUNT_USERS_KEY = 'nav_account_users_v1';
-        const ACCOUNT_ACTIVE_KEY = 'nav_active_account_v1';
-        let currentAuthTab = 'login';
-
-        function fallbackHash(text) {
-            let h = 2166136261;
-            for (let i = 0; i < text.length; i++) {
-                h ^= text.charCodeAt(i);
-                h = Math.imul(h, 16777619);
-            }
-            return 'fnv1a:' + (h >>> 0).toString(16);
-        }
-
-        async function hashPassword(password) {
-            const text = String(password ?? '');
-            try {
-                if (window.crypto && window.crypto.subtle && window.TextEncoder) {
-                    const buf = new TextEncoder().encode(text);
-                    const digest = await window.crypto.subtle.digest('SHA-256', buf);
-                    return 'sha256:' + Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-                }
-            } catch (e) {}
-            return fallbackHash(text);
-        }
-
-        function getAccountUsers() {
-            const parsed = safeJsonParse(localStorage.getItem(ACCOUNT_USERS_KEY), {});
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        }
-
-        function saveAccountUsers(users) {
-            localStorage.setItem(ACCOUNT_USERS_KEY, JSON.stringify(users || {}));
-        }
-
-        function getActiveAccountId() {
-            return localStorage.getItem(ACCOUNT_ACTIVE_KEY) || '';
-        }
-
-        function setActiveAccountId(id) {
-            if (id) localStorage.setItem(ACCOUNT_ACTIVE_KEY, id);
-            else localStorage.removeItem(ACCOUNT_ACTIVE_KEY);
-        }
-
-        function buildCurrentAccountSnapshot() {
-            return {
-                dynamicSections: cloudConfig.dynamicSections || [],
-                wallpaper: localStorage.getItem('nav_custom_wallpaper') || '',
-                themeMode: localStorage.getItem('nav_theme_mode') || 'theme-dark',
-                lang: localStorage.getItem('nav_lang') || 'zh',
-                moduleVisibility: Object.assign({}, DEFAULT_MODULES, moduleVisibility),
-                weatherLocationConfig: Object.assign({}, DEFAULT_WEATHER_LOCATION, weatherLocationConfig),
-                navLayoutMode: navLayoutMode,
-                activeCategoryTab: activeCategoryTab,
-                tabIconSize: tabIconSize,
-                tabIconShape: tabIconShape,
-                appearanceSettings: Object.assign({}, DEFAULT_APPEARANCE, appearanceSettings),
-                updatedAt: new Date().toISOString()
-            };
-        }
-
-        function syncCurrentUserSnapshotNow() {
-            const activeId = getActiveAccountId();
-            if (!activeId) return;
-            const users = getAccountUsers();
-            if (!users[activeId]) return;
-            users[activeId].data = buildCurrentAccountSnapshot();
-            saveAccountUsers(users);
-        }
-
-        function applyAccountSnapshot(snap) {
-            if (!snap || typeof snap !== 'object') return;
-            const loggedIn = isAccountLoggedIn();
-            if (Array.isArray(snap.dynamicSections)) {
-                cloudConfig.dynamicSections = snap.dynamicSections;
-                localStorage.setItem('nav_dynamic_sections', JSON.stringify(snap.dynamicSections));
-                if (loggedIn) updateCloudConfig('dynamicSections', snap.dynamicSections);
-            }
-            if (snap.moduleVisibility && typeof snap.moduleVisibility === 'object') {
-                moduleVisibility = Object.assign({}, DEFAULT_MODULES, snap.moduleVisibility);
-                localStorage.setItem('nav_module_visibility', JSON.stringify(moduleVisibility));
-            }
-            if (snap.navLayoutMode === 'tabs' || snap.navLayoutMode === 'cards') {
-                navLayoutMode = snap.navLayoutMode;
-                localStorage.setItem('nav_layout_mode', navLayoutMode);
-            }
-            if (typeof snap.activeCategoryTab === 'string') {
-                activeCategoryTab = snap.activeCategoryTab;
-                localStorage.setItem('nav_active_category_tab', activeCategoryTab);
-            }
-            if (VALID_ICON_SIZES.includes(snap.tabIconSize)) {
-                tabIconSize = snap.tabIconSize;
-                localStorage.setItem('nav_tab_icon_size', tabIconSize);
-            }
-            if (VALID_ICON_SHAPES.includes(snap.tabIconShape)) {
-                tabIconShape = snap.tabIconShape;
-                localStorage.setItem('nav_tab_icon_shape', tabIconShape);
-            }
-            if (snap.weatherLocationConfig && typeof snap.weatherLocationConfig === 'object') {
-                weatherLocationConfig = Object.assign({}, DEFAULT_WEATHER_LOCATION, snap.weatherLocationConfig);
-                localStorage.setItem('nav_weather_location', JSON.stringify(weatherLocationConfig));
-            }
-            if (snap.appearanceSettings && typeof snap.appearanceSettings === 'object') {
-                appearanceSettings = Object.assign({}, DEFAULT_APPEARANCE, snap.appearanceSettings);
-                localStorage.setItem('nav_appearance_settings', JSON.stringify(appearanceSettings));
-            }
-            if (snap.themeMode) {
-                const safeTheme = snap.themeMode === 'theme-light' ? 'theme-light' : 'theme-dark';
-                document.body.classList.remove('theme-light', 'theme-dark');
-                document.body.classList.add(safeTheme);
-                localStorage.setItem('nav_theme_mode', safeTheme);
-            }
-            if (typeof snap.wallpaper === 'string') {
-                const safeWp = sanitizeHttpUrl(snap.wallpaper, '');
-                if (safeWp && safeWp !== '#') {
-                    applyWallpaperStyles(safeWp);
-                    localStorage.setItem('nav_custom_wallpaper', safeWp);
-                    document.body.classList.remove('bg-cleared');
-                    const bgInput = document.getElementById('custom-bg-input');
-                    if (bgInput) bgInput.value = safeWp;
-                    document.getElementById('clear-bg-btn')?.classList.remove('hidden');
-                    if (loggedIn) updateCloudConfig('wallpaper', safeWp);
-                } else {
-                    document.body.style.backgroundImage = '';
-                    document.body.classList.remove('has-custom-bg');
-                    localStorage.removeItem('nav_custom_wallpaper');
-                    document.body.classList.add('bg-cleared');
-                    const bgInput = document.getElementById('custom-bg-input');
-                    if (bgInput) bgInput.value = '';
-                    document.getElementById('clear-bg-btn')?.classList.add('hidden');
-                    if (loggedIn) updateCloudConfig('wallpaper', "");
-                }
-            }
-            if (snap.lang && (snap.lang === 'zh' || snap.lang === 'en')) {
-                currentLang = snap.lang;
-                localStorage.setItem('nav_lang', currentLang);
-                document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
-            }
-
-            applyStaticTexts();
-            updateEditSwitchUI();
-            applyModuleVisibility();
-            syncWeatherLocationUI();
-            syncNavLayoutUI();
-            syncAppearanceUI(false);
-            renderDynamicSections();
-            renderSettingsSectionEditor();
-            updateClockAndGreeting();
-            renderWeather();
-            renderAccountUI();
-            syncCurrentUserSnapshotNow();
-            fetchWeather();
-        }
-
-        function switchAccountAuthTab(tab) {
-            currentAuthTab = tab === 'register' ? 'register' : 'login';
-            const loginBtn = document.getElementById('acc-tab-login');
-            const regBtn = document.getElementById('acc-tab-register');
-            const nickWrap = document.getElementById('acc-register-name-wrap');
-            const submitBtn = document.getElementById('acc-submit-btn');
-            const msgEl = document.getElementById('acc-feedback-msg');
-
-            if (loginBtn) {
-                loginBtn.classList.toggle('bg-indigo-600', currentAuthTab === 'login');
-                loginBtn.classList.toggle('text-white', currentAuthTab === 'login');
-                loginBtn.classList.toggle('text-slate-400', currentAuthTab !== 'login');
-            }
-            if (regBtn) {
-                regBtn.classList.toggle('bg-indigo-600', currentAuthTab === 'register');
-                regBtn.classList.toggle('text-white', currentAuthTab === 'register');
-                regBtn.classList.toggle('text-slate-400', currentAuthTab !== 'register');
-            }
-            if (nickWrap) nickWrap.classList.toggle('hidden', currentAuthTab !== 'register');
-            if (submitBtn) submitBtn.innerText = currentAuthTab === 'register' ? '注册并登录' : '登录';
-            if (msgEl) {
-                msgEl.className = 'text-[10px] text-slate-400 truncate';
-                msgEl.innerText = currentAuthTab === 'register' ? '创建本地独立配置账号' : '输入已有账号登录并加载配置';
-            }
-        }
-
-        function setAccountFeedback(text, isError = false) {
-            const msgEl = document.getElementById('acc-feedback-msg');
-            if (!msgEl) return;
-            msgEl.className = `text-[10px] truncate ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
-            msgEl.innerText = text;
-        }
-
-        async function submitAccountAuth() {
-            const rawUser = (document.getElementById('acc-username-input')?.value || '').trim();
-            const rawPass = (document.getElementById('acc-password-input')?.value || '').trim();
-            const rawNick = (document.getElementById('acc-nickname-input')?.value || '').trim();
-
-            if (!rawUser || !rawPass) {
-                return setAccountFeedback('请填写账号和密码', true);
-            }
-
-            const key = rawUser.toLowerCase();
-            const users = getAccountUsers();
-            const hashedInput = await hashPassword(rawPass);
-
-            if (currentAuthTab === 'register') {
-                if (users[key]) {
-                    return setAccountFeedback('该账号已存在，请直接登录', true);
-                }
-                users[key] = {
-                    id: key,
-                    username: rawUser,
-                    nickname: rawNick || rawUser,
-                    passwordHash: hashedInput,
-                    data: buildCurrentAccountSnapshot()
-                };
-                saveAccountUsers(users);
-                setActiveAccountId(key);
-                document.getElementById('acc-password-input').value = '';
-                renderAccountUI();
-                setAccountFeedback('注册成功，已解锁编辑模式与设置');
-                return;
-            }
-
-            const existing = users[key];
-            if (!existing) {
-                return setAccountFeedback('账号或密码不正确', true);
-            }
-
-            let isValid = false;
-            if (existing.passwordHash) {
-                isValid = existing.passwordHash === hashedInput;
-            } else if (typeof existing.password === 'string') {
-                isValid = existing.password === rawPass;
-                if (isValid) {
-                    existing.passwordHash = hashedInput;
-                    delete existing.password;
-                    saveAccountUsers(users);
-                }
-            }
-
-            if (!isValid) {
-                return setAccountFeedback('账号或密码不正确', true);
-            }
-
-            setActiveAccountId(key);
-            document.getElementById('acc-password-input').value = '';
-            if (existing.data) {
-                applyAccountSnapshot(existing.data);
-            } else {
-                renderAccountUI();
-            }
-            setAccountFeedback(`欢迎回来，${existing.nickname || existing.username}`);
-        }
-
-        function logoutAccount() {
-            syncCurrentUserSnapshotNow();
-            setActiveAccountId('');
-            localStorage.setItem('nav_edit_mode', 'false');
-            expandedDynamicSections = {};
-            dragType = null;
-            dragSecId = null;
-            dragLinkIdx = null;
-            updateEditSwitchUI();
-            renderDynamicSections();
-            renderAccountUI();
-            setAccountFeedback('已退出登录，编辑模式已关闭');
-        }
-
-        function syncAccountConfigNow() {
-            if (!requireLoggedIn('保存账号配置')) return;
-            syncCurrentUserSnapshotNow();
-            renderAccountUI();
-            setAccountFeedback('已将当前分类、标签与设置保存至账号');
-        }
-
-        function exportAccountBackup() {
-            if (!requireLoggedIn('导出配置备份')) return;
-            const activeId = getActiveAccountId();
-            const users = getAccountUsers();
-            const activeUser = activeId && users[activeId] ? users[activeId] : null;
-            const payload = {
-                version: 1,
-                account: activeUser ? { username: activeUser.username, nickname: activeUser.nickname } : { mode: 'guest' },
-                exportedAt: new Date().toISOString(),
-                config: buildCurrentAccountSnapshot()
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            const safeFileUser = (activeUser ? activeUser.username : 'guest').replace(/[^a-zA-Z0-9_-]/g, '_');
-            a.download = `nav-backup-${safeFileUser}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            setAccountFeedback('已导出配置备份 JSON');
-        }
-
-        function triggerImportBackup() {
-            if (!requireLoggedIn('导入备份配置')) return;
-            const fileInput = document.getElementById('account-backup-file-input');
-            if (fileInput) {
-                fileInput.value = '';
-                fileInput.click();
-            }
-        }
-
-        function handleImportBackupFile(event) {
-            if (!requireLoggedIn('导入备份配置')) return;
-            const file = event?.target?.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                try {
-                    const parsed = JSON.parse(String(reader.result || ''));
-                    const cfg = parsed && typeof parsed === 'object' && parsed.config && typeof parsed.config === 'object'
-                        ? parsed.config
-                        : parsed;
-                    if (!cfg || typeof cfg !== 'object' || !Array.isArray(cfg.dynamicSections)) {
-                        return setAccountFeedback('备份文件格式无效', true);
-                    }
-                    applyAccountSnapshot(cfg);
-                    setAccountFeedback('已成功导入备份配置');
-                } catch (err) {
-                    setAccountFeedback('无法解析 JSON 文件', true);
-                }
-            };
-            reader.onerror = () => setAccountFeedback('读取文件失败', true);
-            reader.readAsText(file, 'utf-8');
-        }
-
-        function renderAccountUI() {
-            const activeId = getActiveAccountId();
-            const users = getAccountUsers();
-            const user = activeId ? users[activeId] : null;
-
-            const badge = document.getElementById('account-status-badge');
-            const loggedInView = document.getElementById('account-logged-in-view');
-            const loggedOutView = document.getElementById('account-logged-out-view');
-            const avatarEl = document.getElementById('account-avatar-circle');
-            const nameEl = document.getElementById('account-display-name');
-            const emailEl = document.getElementById('account-display-email');
-
-            if (user) {
-                if (badge) {
-                    badge.innerText = '已登录';
-                    badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                }
-                if (loggedInView) loggedInView.classList.remove('hidden');
-                if (loggedOutView) loggedOutView.classList.add('hidden');
-                const displayName = user.nickname || user.username;
-                if (avatarEl) avatarEl.innerText = String(displayName).charAt(0).toUpperCase();
-                if (nameEl) nameEl.innerText = displayName;
-                if (emailEl) emailEl.innerText = user.username;
-            } else {
-                if (badge) {
-                    badge.innerText = '游客模式';
-                    badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
-                }
-                if (loggedInView) loggedInView.classList.add('hidden');
-                if (loggedOutView) loggedOutView.classList.remove('hidden');
-            }
-            syncSettingsLockUI();
-        }
-
-        // --- 全局键盘事件 & 初始化 ---
-        document.addEventListener('click', () => {
-            document.getElementById('engine-menu')?.classList.add('hidden');
-            document.getElementById('theme-panel')?.classList.add('hidden');
-        });
-
-        document.addEventListener('keydown', (e) => {
-            const modalEl = document.getElementById('modal');
-            const isModalOpen = modalEl && !modalEl.classList.contains('hidden');
-
-            if (e.key === 'Escape') {
-                if (isModalOpen) {
-                    closeModal();
-                    return;
-                }
-                document.getElementById('engine-menu')?.classList.add('hidden');
-                document.getElementById('theme-panel')?.classList.add('hidden');
-            }
-
-            if (e.key === 'Enter' && isModalOpen) {
-                const tag = document.activeElement?.tagName?.toLowerCase();
-                if (tag !== 'select' && tag !== 'textarea' && tag !== 'button') {
-                    e.preventDefault();
-                    confirmModalSave();
-                }
-            }
-        });
-
-        async function bootstrapApp() {
-            document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
-            applyStaticTexts();
-            updateEditSwitchUI();
-            updateClockAndGreeting();
-            await initCloudData();
-            fetchWeather();
-        }
-
-        bootstrapApp();
-    </script>
-</body>
-</html>
+            document.getElementById
